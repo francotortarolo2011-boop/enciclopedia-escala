@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=5">
+<title>Enciclopedia Escala Pro - Animales Actuales y Prehistóricos</title>
+<meta name="description" content="Compara el tamaño real de cientos de animales actuales y especies extintas de todas las eras geológicas.">
+<style>
+  :root{--bg:#0b0f17;--card:#131a26;--bd:#232e42;--ac:#10b981;--bl:#38bdf8;--tx:#f1f5f9;--mt:#94a3b8}
+  *{box-sizing:border-box;font-family:system-ui,-apple-system,sans-serif}
+  body{margin:0;padding:10px;background:var(--bg);color:var(--tx)}
+  .top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+  .top h1{margin:0;font-size:1.05rem;color:var(--ac)}
+  .btns{display:flex;gap:5px;flex-wrap:wrap}
+  button{cursor:pointer;border:0;border-radius:8px;padding:6px 10px;font-size:.78rem;font-weight:600}
+  .b-bl{background:#0284c7;color:#fff}.b-rd{background:#dc2626;color:#fff}.b-dk{background:#1e293b;color:#e2e8f0;border:1px solid #334155}
+  .panel{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px}
+  label{display:block;font-size:.72rem;color:var(--mt);margin-bottom:3px;font-weight:600}
+  select,input[type=text]{width:100%;padding:7px;border-radius:8px;border:1px solid #334155;background:#080c14;color:#fff;font-size:.82rem}
+  input[type=range]{width:100%;accent-color:var(--bl)}
+  .az{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
+  .az button{padding:4px 8px;font-size:.74rem;background:#080c14;color:var(--mt);border:1px solid #1e293b}
+  .az button.on{background:var(--bl);color:#080c14}
+  .pills{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px;max-height:130px;overflow-y:auto}
+  .pill{border-radius:99px;padding:4px 10px;font-size:.78rem;background:#080c14;color:#cbd5e1;border:1px solid #334155}
+  .pill.sel{background:var(--ac);color:#022c22;border-color:var(--ac)}
+  .stage{background:#f8fafc;border-radius:12px;overflow:hidden;border:1px solid var(--bd);margin-bottom:8px}
+  .cv-wrap{overflow-x:auto;touch-action:pan-x pan-y}
+  .bar{background:var(--card);padding:7px 12px;font-size:.75rem;color:var(--mt);display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px}
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:8px}
+  .card{background:var(--card);border:1px solid var(--bd);border-left:5px solid var(--ac);border-radius:10px;padding:10px;font-size:.82rem;line-height:1.4}
+  .tag{display:inline-block;background:#080c14;color:var(--bl);padding:2px 6px;border-radius:6px;font-size:.7rem;margin:3px 4px 5px 0;border:1px solid #1e293b}
+</style>
+</head>
+<body>
+<div class="top">
+  <h1>🦖 Enciclopedia Escala Pro</h1>
+  <div class="btns">
+    <button class="b-dk" id="bCotas" onclick="cotas=!cotas;this.style.borderColor=cotas?'#38bdf8':'#334155';draw()">↔ Cotas</button>
+    <button class="b-dk" onclick="zm=Math.min(2.2,zm+.2);draw()">🔍+</button>
+    <button class="b-dk" onclick="zm=Math.max(.5,zm-.2);draw()">🔍-</button>
+    <button class="b-bl" onclick="png()">📷 Guardar</button>
+    <button class="b-rd" onclick="sel=[];pills();draw()">Limpiar</button>
+  </div>
+</div>
+<div class="panel">
+  <div class="grid">
+    <div><label>Comparar con</label><select id="rt" onchange="upd()">
+      <option value="human">🧍 Humano</option>
+      <option value="car">🚗 Auto Sedán (4.5m)</option>
+      <option value="bus">🚌 Colectivo (11m)</option>
+      <option value="building">🏢 Edificio (Pisos)</option>
+    </select></div>
+    <div id="pb"><label id="pl">Altura: 1.75 m</label><input type="range" id="pv" min="1" max="2.2" step="0.05" value="1.75" oninput="draw()"></div>
+    <div><label>Era Geológica</label><select id="es" onchange="updFam();pills()">
+      <option value="ALL">Todas las eras</option>
+      <option value="Actual">🌍 Fauna Actual</option>
+      <option value="Cenozoica">🦣 Era Cenozoica</option>
+      <option value="Mesozoica">🦖 Era Mesozoica</option>
+      <option value="Paleozoica">🦂 Era Paleozoica</option>
+    </select></div>
+    <div><label>Familia / Grupo</label><select id="fs" onchange="pills()"><option value="ALL">Todas</option></select></div>
+    <div><label>Buscar Especie</label><input type="text" id="qb" placeholder="Nombre..." oninput="pills()"></div>
+  </div>
+  <div class="az" id="az" translate="no"></div>
+  <div class="pills" id="plBox" translate="no"></div>
+</div>
+<div class="stage">
+  <div class="cv-wrap"><canvas id="cv"></canvas></div>
+  <div class="bar">
+    <span>📏 Cuadrícula: <b>1 cuadro = 1m × 1m</b> (subdivisión 0.5m)</span>
+    <span id="sc"></span>
+  </div>
+</div>
+<div class="cards" id="cards"></div>
+<script>
+const DB=[];
+function addPack(txt){txt.trim().split("\n").forEach(r=>{const[n,e,f,l,h,w,p,t,c,d]=r.split("|");if(n&&!DB.some(x=>x.n==n))DB.push({n,e,f,l:+l,h:+h,w,p,t,c,d})})}
+addPack(`
+Ballena Azul|Actual|Cetáceos|27.0|4.5|150 t|Actualidad|whale|#3b5978|El animal más grande que haya habitado la Tierra; su corazón pesa casi 200 kg.
+Rorcual Común|Actual|Cetáceos|22.0|3.8|70 t|Actualidad|whale|#475569|Segunda ballena más grande del planeta, muy veloz e hidrodinámica.
+Ballena Franca Austral|Actual|Cetáceos|15.5|4.2|45 t|Actualidad|whale|#334155|Cetáceo robusto que visita las costas patagónicas con callosidades en la cabeza.
+Ballena Jorobada|Actual|Cetáceos|15.0|3.6|30 t|Actualidad|whale|#3b4c5e|Famosa por sus largas aletas pectorales y sus complejos cantos submarinos.
+Cachalote|Actual|Cetáceos|16.0|3.8|45 t|Actualidad|sperm|#475569|El mayor depredador dentado actual, capaz de sumergirse a 2.000 metros.
+Orca|Actual|Cetáceos|8.5|2.8|5.5 t|Actualidad|orca|#1e293b|Superdepredador oceánico con patrón blanco y negro y aleta dorsal alta.
+Delfín Nariz de Botella|Actual|Cetáceos|3.5|1.1|300 kg|Actualidad|orca|#64748b|Cetáceo inteligente y social de aguas templadas y tropicales.
+Narval|Actual|Cetáceos|4.8|1.2|1.2 t|Actualidad|sperm|#526370|Ballena ártica cuyo macho posee un largo colmillo espiralado de hasta 3 metros.
+Beluga|Actual|Cetáceos|4.5|1.2|1.1 t|Actualidad|sperm|#cbd5e1|Cetáceo blanco del Ártico conocido por su frente abombada y gran vocalización.
+Manatí del Caribe|Actual|Sirenios|3.5|1.1|500 kg|Actualidad|hippo|#6b7280|Mamífero marino herbívoro y pacífico de cola redondeada en forma de paleta.
+Elefante Marino del Sur|Actual|Pinnípedos|5.5|1.6|3.5 t|Actualidad|hippo|#57534e|El pinnípedo más grande del mundo; los machos poseen una probóscide inflable.
+Morsa|Actual|Pinnípedos|3.2|1.3|1.2 t|Actualidad|rhino|#6e564d|Mamífero marino ártico distinguido por sus largos colmillos de marfil y bigotes.
+Tiburón Ballena|Actual|Peces Cartilaginosos|12.0|2.6|21 t|Actualidad|shark|#4b6378|El pez más grande del mundo; filtrador pacífico cubierto de lunares claros.
+Tiburón Peregrino|Actual|Peces Cartilaginosos|10.0|2.2|4.5 t|Actualidad|shark|#525b66|Segundo pez más grande actual, nada con su enorme boca abierta filtrando plancton.
+Tiburón Blanco|Actual|Peces Cartilaginosos|6.0|1.8|2.0 t|Actualidad|shark|#64748b|Gran depredador marino con sentido del olfato extremo y dientes aserrados.
+Tiburón Tigre|Actual|Peces Cartilaginosos|4.5|1.3|650 kg|Actualidad|shark|#5c6658|Gran tiburón tropical con rayas oscuras verticales en los flancos.
+Tiburón Martillo Gigante|Actual|Peces Cartilaginosos|5.0|1.5|450 kg|Actualidad|shark|#64748b|Reconocible por su cabeza en forma de T que mejora su visión estereoscópica.
+Mantarraya Gigante|Actual|Peces Cartilaginosos|4.5|0.8|1.6 t|Actualidad|plesio|#334155|La raya más grande del mundo, con una envergadura de hasta 7 metros.
+Pez Luna|Actual|Peces Óseos|3.0|3.2|1.5 t|Actualidad|dunkle|#64748b|El pez óseo más pesado del mundo, con cuerpo aplastado lateralmente.
+Esturión Beluga|Actual|Peces Óseos|5.5|1.1|1.0 t|Actualidad|shark|#4b5563|Pez primitivo de agua dulce cubierto de hileras de placas óseas.
+`);
+addPack(`
+Elefante Africano|Actual|Proboscídeos|6.5|3.3|6.0 t|Actualidad|elephant|#6b7280|El animal terrestre más grande de la actualidad, con colmillos de marfil y orejas amplias.
+Elefante Asiático|Actual|Proboscídeos|5.5|2.8|4.0 t|Actualidad|elephant|#57534e|Menor que el africano, con orejas más pequeñas y lomo arqueado.
+Jirafa|Actual|Artiodáctilos|2.4|5.5|1.2 t|Actualidad|giraffe|#b47b44|El mamífero terrestre más alto, con cuello de 2 metros y pelaje reticulado.
+Hipopótamo|Actual|Artiodáctilos|3.8|1.5|1.8 t|Actualidad|hippo|#57534e|Herbívoro semiacuático masivo con colmillos inferiores de hasta 50 cm.
+Rinoceronte Blanco|Actual|Perisodáctilos|4.0|1.8|2.3 t|Actualidad|rhino|#78716c|Segundo mamífero terrestre más pesado, armado con dos cuernos de queratina.
+Rinoceronte Indio|Actual|Perisodáctilos|3.8|1.8|2.2 t|Actualidad|rhino|#64748b|Distinguido por un único cuerno nasal y pliegues de piel que parecen una armadura.
+Bisonte Americano|Actual|Artiodáctilos|3.5|1.9|900 kg|Actualidad|rhino|#4a3b32|El mamífero terrestre más pesado de América, con gran joroba muscular.
+Búfalo Cafre|Actual|Artiodáctilos|3.0|1.7|800 kg|Actualidad|rhino|#292524|Gran bóvido africano con cuernos fusionados en un escudo óseo frontal.
+Alce|Actual|Artiodáctilos|3.0|2.1|600 kg|Actualidad|giraffe|#5c4033|El cérvido más grande del mundo; los machos poseen astas palmeadas gigantes.
+Camello Bactriano|Actual|Artiodáctilos|3.2|2.1|650 kg|Actualidad|giraffe|#9c7a54|Camélido asiático adaptado al desierto frío con dos jorobas de grasa.
+Cebra de Grévy|Actual|Perisodáctilos|2.7|1.5|400 kg|Actualidad|giraffe|#334155|El équido salvaje más grande, cubierto de rayas estrechas y tupidas.
+Tapir Amazónico|Actual|Perisodáctilos|2.2|1.1|250 kg|Actualidad|hippo|#44403c|El mamífero terrestre nativo más grande de Sudamérica, con trompa corta prensil.
+Oso Polar|Actual|Carnívoros|2.6|1.5|600 kg|Actualidad|bear|#e2e8f0|El mayor depredador terrestre del Ártico, con pelaje translúcido y piel negra.
+Oso Kodiak|Actual|Carnívoros|2.8|1.5|650 kg|Actualidad|bear|#5c4033|Subespecie gigante de oso pardo de Alaska que rivaliza con el oso polar.
+Oso Andino|Actual|Carnívoros|1.8|0.9|150 kg|Actualidad|bear|#292524|Único oso nativo de Sudamérica, distinguido por sus manchas claras faciales.
+Tigre de Siberia|Actual|Carnívoros|3.2|1.1|300 kg|Actualidad|cat|#c26d2d|El felino salvaje más grande del planeta, con rayas negras únicas.
+León Africano|Actual|Carnívoros|2.8|1.2|225 kg|Actualidad|lion|#b58952|Gran felino social de las sabanas africanas distinguido por su melena oscura.
+Jaguar|Actual|Carnívoros|2.1|0.8|110 kg|Actualidad|cat|#b47b44|El felino más grande de América, con la mordida más potente entre los grandes gatos.
+Puma|Actual|Carnívoros|2.2|0.8|75 kg|Actualidad|cat|#9c7a54|Felino americano de gran agilidad capaz de saltar más de 5 metros de altura.
+Guepardo|Actual|Carnívoros|1.5|0.8|55 kg|Actualidad|cat|#c28e4e|El mamífero terrestre más veloz, capaz de alcanzar 110 km/h en carreras cortas.
+Lobo Gris|Actual|Carnívoros|1.6|0.8|50 kg|Actualidad|cat|#64748b|El mayor cánido salvaje, cazador social de gran resistencia física.
+Gorila Occidental|Actual|Primates|1.7|1.7|180 kg|Actualidad|sloth|#292524|El primate vivo más grande y fuerte, con espalda plateada en los machos adultos.
+Canguro Rojo|Actual|Marsupiales|1.6|1.8|85 kg|Actualidad|raptor|#a8583c|El marsupial vivo más grande, capaz de dar saltos de 9 metros de longitud.
+Carpincho|Actual|Roedores|1.3|0.6|60 kg|Actualidad|hippo|#6e564d|El roedor vivo más grande del mundo, habitante de humedales sudamericanos.
+Oso Hormiguero Gigante|Actual|Pilosa|2.1|0.9|40 kg|Actualidad|sloth|#44403c|Mamífero sudamericano sin dientes con hocico tubular y larga cola tupida.
+Cocodrilo de Agua Salada|Actual|Reptiles|6.0|0.8|1.0 t|Actualidad|croc|#4d5d42|El reptil vivo más grande y con la mordida más potente de la actualidad.
+Cocodrilo del Nilo|Actual|Reptiles|5.2|0.7|700 kg|Actualidad|croc|#525b44|Superdepredador de los ríos africanos capaz de emboscar grandes presas.
+Gavial|Actual|Reptiles|5.0|0.6|250 kg|Actualidad|croc|#5c6648|Cocodrilo asiático con hocico extremadamente largo y fino especializado en peces.
+Anaconda Verde|Actual|Reptiles|7.5|0.35|150 kg|Actualidad|snake|#4b5e38|La serpiente más pesada del mundo, habitante de los ríos sudamericanos.
+Pitón Reticulada|Actual|Reptiles|8.5|0.3|120 kg|Actualidad|snake|#6e564d|La serpiente más larga del planeta, nativa del sudeste asiático.
+Dragón de Komodo|Actual|Reptiles|3.0|0.6|90 kg|Actualidad|lizard|#5c584e|El lagarto vivo más grande, cazador venenoso de las islas de Indonesia.
+Tortuga Galápagos|Actual|Reptiles|1.5|0.8|300 kg|Actualidad|ankylo|#44403c|La tortuga terrestre más grande del mundo, capaz de vivir más de 150 años.
+Tortuga Laúd|Actual|Reptiles|2.2|0.6|700 kg|Actualidad|plesio|#1e293b|La tortuga marina más grande, con caparazón flexible y grandes aletas delanteras.
+Avestruz|Actual|Aves|2.1|2.7|140 kg|Actualidad|bird|#333333|El ave viva más grande y veloz en tierra, capaz de correr a 70 km/h.
+Casuario|Actual|Aves|1.5|1.8|60 kg|Actualidad|bird|#1e293b|Ave no voladora de Oceanía con casco óseo craneal y garra interna afilada.
+Cóndor Andino|Actual|Aves|1.3|1.1|14 kg|Actualidad|quetzal|#292524|Una de las aves voladoras más grandes del mundo, con 3.2 metros de envergadura.
+Albatros Errante|Actual|Aves|1.3|0.8|11 kg|Actualidad|quetzal|#cbd5e1|El ave con mayor envergadura alar actual, superando los 3.5 metros.
+Pingüino Emperador|Actual|Aves|1.2|1.2|40 kg|Actualidad|bird|#1e293b|El pingüino más alto y pesado, adaptado al invierno extremo de la Antártida.
+`);
+addPack(`
+Megalodón|Cenozoica|Tiburones Gigantes|16.0|4.2|50 t|Neógeno (Mioceno)|shark|#475569|El tiburón depredador más grande de la historia, con dientes triangulares de 18 cm.
+Livyatan|Cenozoica|Cetáceos Gigantes|16.5|4.0|50 t|Neógeno (Mioceno)|sperm|#334155|Cachalote depredador gigante con los dientes funcionales más grandes conocidos (36 cm).
+Basilosaurus|Cenozoica|Cetáceos Primitivos|18.0|2.5|15 t|Paleógeno (Eoceno)|whale|#3b5266|Ballena primitiva alargada y serpentiforme con pequeñas patas traseras vestigiales.
+Dorudon|Cenozoica|Cetáceos Primitivos|5.0|1.2|1.5 t|Paleógeno (Eoceno)|orca|#475569|Cetáceo primitivo marino que coexistió con el gigante Basilosaurus.
+Ambulocetus|Cenozoica|Cetáceos Primitivos|3.0|0.8|250 kg|Paleógeno (Eoceno)|croc|#5c5344|La 'ballena que camina', fósil de transición anfibio entre mamíferos terrestres y cetáceos.
+Mamut Lanudo|Cenozoica|Proboscídeos|5.5|3.4|6.0 t|Cuaternario (Pleistoceno)|mammoth|#5c4033|Pariente prehistórico del elefante adaptado al frío extremo con largos colmillos curvos.
+Mamut Colombino|Cenozoica|Proboscídeos|6.5|4.2|10.0 t|Cuaternario (Pleistoceno)|mammoth|#6e503d|Uno de los mamuts más grandes de Norteamérica, sin pelaje denso.
+Palaeoloxodon|Cenozoica|Proboscídeos|7.5|4.8|15.0 t|Cuaternario (Pleistoceno)|elephant|#57534e|Elefante de colmillos rectos gigantesco; uno de los mamíferos terrestres más pesados.
+Deinotherium|Cenozoica|Proboscídeos|6.0|4.0|10.0 t|Neógeno (Mioceno)|elephant|#6b7280|Proboscídeo primitivo con dos colmillos curvados hacia abajo en la mandíbula inferior.
+Platybelodon|Cenozoica|Proboscídeos|4.5|2.8|3.5 t|Neógeno (Mioceno)|elephant|#78716c|Pariente de los elefantes con mandíbula inferior aplanada en forma de pala.
+Paraceratherium|Cenozoica|Perisodáctilos|8.0|4.8|17 t|Paleógeno (Oligoceno)|indrico|#78716c|Rinoceronte gigante sin cuerno; uno de los mayores mamíferos terrestres jamás existidos.
+Elasmotherium|Cenozoica|Perisodáctilos|4.5|2.5|4.0 t|Cuaternario (Pleistoceno)|rhino|#57534e|Rinoceronte lanudo gigante conocido como el 'unicornio siberiano' por su enorme cuerno frontal.
+Rinoceronte Lanudo|Cenozoica|Perisodáctilos|3.8|2.0|2.5 t|Cuaternario (Pleistoceno)|rhino|#5c4938|Rinoceronte adaptado a la estepa glacial de Eurasia con dos largos cuernos planos.
+Brontotherium|Cenozoica|Perisodáctilos|4.5|2.5|3.5 t|Paleógeno (Eoceno)|rhino|#6e564d|Gran mamífero herbívoro con un par de cuernos óseos romos en forma de Y en el hocico.
+Chalicotherium|Cenozoica|Perisodáctilos|2.8|2.2|1.5 t|Neógeno (Mioceno)|sloth|#6b5344|Pariente de los caballos que caminaba sobre los nudillos y tenía grandes garras curvas.
+Megatherium|Cenozoica|Perezosos Gigantes|6.0|3.5|4.0 t|Cuaternario (Pleistoceno)|sloth|#6b5344|Perezoso terrestre gigante sudamericano capaz de erguirse sobre sus patas traseras.
+Mylodon|Cenozoica|Perezosos Gigantes|3.5|1.8|1.5 t|Cuaternario (Pleistoceno)|sloth|#5c4d3c|Perezoso terrestre patagónico con pequeños osteodermos óseos incrustados en su piel.
+Doedicurus|Cenozoica|Gliptodontes|4.0|1.5|1.5 t|Cuaternario (Pleistoceno)|ankylo|#57534e|Armadillo gigante sudamericano con caparazón blindado y maza caudal con púas.
+Glyptodon|Cenozoica|Gliptodontes|3.3|1.4|2.0 t|Cuaternario (Pleistoceno)|ankylo|#6b5d4d|Mamífero acorazado del tamaño de un auto pequeño habitante de las pampas.
+Macrauchenia|Cenozoica|Litopternos|3.0|1.8|1.0 t|Cuaternario (Pleistoceno)|giraffe|#8c6244|Mamífero sudamericano extinto similar a un camello sin joroba con trompa corta.
+Toxodon|Cenozoica|Notoungulados|2.8|1.5|1.4 t|Cuaternario (Pleistoceno)|hippo|#6e564d|Herbívoro masivo sudamericano descubierto por Charles Darwin en Argentina.
+Smilodon|Cenozoica|Félidos|2.3|1.2|350 kg|Cuaternario (Pleistoceno)|smilo|#a87c4f|Tigre dientes de sable americano con caninos superiores en forma de daga de 20 cm.
+Homotherium|Cenozoica|Félidos|2.1|1.1|200 kg|Cuaternario (Pleistoceno)|smilo|#9c7a54|Félido dientes de cimitarra de patas largas adaptado a perseguir presas en campo abierto.
+Thylacosmilus|Cenozoica|Esparasodontos|1.5|0.7|100 kg|Neógeno (Plioceno)|smilo|#8c583a|Depredador marsupial sudamericano con enormes colmillos de sable protegidos por fundas óseas.
+Andrewsarchus|Cenozoica|Artiodáctilos|3.8|1.8|1.0 t|Paleógeno (Eoceno)|gorgon|#5c4938|Mamífero depredador gigante de cráneo masivo de casi 85 cm de largo.
+Daeodon|Cenozoica|Entelodontos|3.6|2.1|900 kg|Neógeno (Mioceno)|rhino|#4a3b32|Omnívoro gigante apodado 'cerdo infernal' por sus enormes mandíbulas y protuberancias óseas.
+Hyaenodon|Cenozoica|Creodontos|2.5|1.1|300 kg|Paleógeno (Oligoceno)|gorgon|#64748b|Depredador mamífero primitivo con mandíbulas extremadamente fuertes para triturar huesos.
+Oso de Cara Corta|Cenozoica|Úrsidos|3.4|1.8|900 kg|Cuaternario (Pleistoceno)|bear|#4a3b32|El oso más grande y rápido del Pleistoceno americano, de patas muy largas.
+Lobo Terrible|Cenozoica|Cánidos|1.7|0.9|70 kg|Cuaternario (Pleistoceno)|cat|#475569|Gran cánido robusto de Norteamérica que cazaba megafauna en manadas.
+Megaloceros|Cenozoica|Cérvidos|3.2|2.1|700 kg|Cuaternario (Pleistoceno)|giraffe|#755c48|El ciervo gigante irlandés, portador de una cornamenta de hasta 3.6 metros de ancho.
+Sivatherium|Cenozoica|Jiráfidos|3.0|2.4|1.2 t|Cuaternario (Pleistoceno)|giraffe|#9c7a54|Jiráfido masivo y robusto con dos pares de cuernos óseos sobre la cabeza.
+Argentavis|Cenozoica|Aves Gigantes|3.5|2.0|75 kg|Neógeno (Mioceno)|bird|#4b5563|Ave voladora gigante hallada en Argentina con una envergadura alar de 7 metros.
+Pelagornis|Cenozoica|Aves Gigantes|2.5|1.3|40 kg|Neógeno (Plioceno)|quetzal|#64748b|Ave marina gigante con falsos dientes óseos en el pico y 6.5 metros de envergadura.
+Phorusrhacos|Cenozoica|Aves del Terror|2.2|2.5|130 kg|Neógeno (Mioceno)|bird|#5c4938|Ave depredadora corredora patagónica con enorme pico ganchudo y garras afiladas.
+Kelenken|Cenozoica|Aves del Terror|2.5|3.0|180 kg|Neógeno (Mioceno)|bird|#44403c|El ave del terror más grande conocida, hallada en Río Negro con un cráneo de 71 cm.
+Gastornis|Cenozoica|Aves Gigantes|1.8|2.0|175 kg|Paleógeno (Eoceno)|bird|#334155|Ave gigante no voladora de pico masivo habitante de los bosques del Paleógeno.
+Titanoboa|Cenozoica|Serpientes Gigantes|13.0|0.6|1.1 t|Paleógeno (Paleoceno)|snake|#4a553d|La mayor serpiente descubierta, habitante de las selvas tropicales de Colombia.
+Purussaurus|Cenozoica|Caimanes Gigantes|11.5|1.4|6.0 t|Neógeno (Mioceno)|croc|#3d4f48|Caimán gigante sudamericano con una fuerza de mordida superior a la del T. rex.
+Megalania|Cenozoica|Lagartos Gigantes|6.0|0.9|600 kg|Cuaternario (Pleistoceno)|lizard|#4e5b44|Varano gigante australiano emparentado con el dragón de Komodo.
+Carbonemys|Cenozoica|Tortugas Gigantes|2.5|0.9|1.0 t|Paleógeno (Paleoceno)|ankylo|#4d5d42|Tortuga gigante de agua dulce con caparazón de 1.7 metros capaz de comer cocodrilos.
+`);
+addPack(`
+Tyrannosaurus|Mesozoica|Tyrannosauridae|12.3|3.9|8.8 t|Cretácico|rex|#5c4d3c|Superdepredador con cráneo macizo y brazos diminutos de dos dedos.
+Giganotosaurus|Mesozoica|Carcharodontosauridae|13.0|4.0|8.0 t|Cretácico|giga|#6b4c3b|Superdepredador neuquino de cráneo alargado y dientes cortantes.
+Spinosaurus|Mesozoica|Spinosauridae|15.0|4.8|7.5 t|Cretácico|spino|#525b44|Terópodo semiacuático con enorme vela dorsal y cola en remo.
+Carnotaurus|Mesozoica|Abelisauridae|8.0|3.0|1.8 t|Cretácico|carno|#6e3b32|Depredador veloz de Chubut con dos cuernos frontales de queratina.
+Therizinosaurus|Mesozoica|Therizinosauridae|10.0|4.5|5.0 t|Cretácico|theri|#57534e|Terópodo herbívoro emplumado armado con tres garras curvas por mano.
+Velociraptor|Mesozoica|Dromaeosauridae|2.0|0.6|15 kg|Cretácico|raptor|#8c583a|Cazador ágil y emplumado de Mongolia con garra retráctil en hoz.
+Utahraptor|Mesozoica|Dromaeosauridae|7.0|2.2|500 kg|Cretácico|raptor|#6b4432|El mayor de los dromeosáuridos, armado con enormes garras curvas.
+Deinonychus|Mesozoica|Dromaeosauridae|3.4|1.1|73 kg|Cretácico|raptor|#9c5a3c|Cazador emplumado que demostró el parentesco entre dinosaurios y aves.
+Yutyrannus|Mesozoica|Proceratosauridae|9.0|3.0|1.4 t|Cretácico|yuty|#6e564d|El dinosaurio emplumado más grande confirmado directamente por fósiles.
+Baryonyx|Mesozoica|Spinosauridae|9.5|2.8|1.7 t|Cretácico|bary|#4b6378|Terópodo piscívoro con hocico de cocodrilo y garra gigante en el pulgar.
+Acrocanthosaurus|Mesozoica|Carcharodontosauridae|11.5|3.8|6.2 t|Cretácico|acro|#754238|Gran depredador con cresta muscular alta sobre las vértebras.
+Gallimimus|Mesozoica|Ornithomimidae|6.0|2.2|440 kg|Cretácico|galli|#9c7a54|Terópodo corredor parecido a un avestruz gigante sin dientes.
+Deinocheirus|Mesozoica|Deinocheiridae|11.0|4.2|6.4 t|Cretácico|deino|#4f5d4e|Gigante omnívoro con joroba dorsal, pico de pato y brazos de 2.4 m.
+Oviraptor|Mesozoica|Oviraptoridae|2.0|1.0|35 kg|Cretácico|ovi|#7c4d3b|Terópodo emplumado con pico desdentado que empollaba sus huevos.
+Argentinosaurus|Mesozoica|Titanosauridae|35.0|7.3|75.0 t|Cretácico|titano|#5c6358|Coloso hallado en Neuquén; uno de los mayores vertebrados terrestres.
+Patagotitan|Mesozoica|Titanosauridae|37.0|7.5|69.0 t|Cretácico|titano|#636b5e|Titanosaurio gigante de Chubut cuyo fémur alcanza los 2.4 metros.
+Dreadnoughtus|Mesozoica|Titanosauridae|26.0|6.0|59.0 t|Cretácico|titano|#525b44|Gigante de Santa Cruz con uno de los esqueletos más completos.
+Saltasaurus|Mesozoica|Titanosauridae|12.0|3.2|7.0 t|Cretácico|salta|#5c6648|Titanosaurio argentino con el lomo cubierto de placas óseas blindadas.
+Amargasaurus|Mesozoica|Dicraeosauridae|10.0|3.5|2.6 t|Cretácico|amarga|#4d636e|Saurópodo neuquino con doble hilera de altas espinas cervicales.
+Sauroposeidon|Mesozoica|Brachiosauridae|30.0|16.5|50.0 t|Cretácico|brachio|#586352|Uno de los dinosaurios más altos conocidos, alcanzando más de 16 m.
+Triceratops|Mesozoica|Ceratopsidae|9.0|3.0|9.0 t|Cretácico|triceratops|#6b5d4d|Herbívoro blindado con tres cuernos de queratina y gola ósea maciza.
+Styracosaurus|Mesozoica|Ceratopsidae|5.5|2.5|2.7 t|Cretácico|styraco|#7c543e|Ceratópsido con largo cuerno nasal y corona de espinas en la gola.
+Protoceratops|Mesozoica|Protoceratopsidae|1.8|0.8|180 kg|Cretácico|proto|#8c6244|Ceratópsido compacto sin cuernos largos pero con gola ósea desarrollada.
+Ankylosaurus|Mesozoica|Ankylosauridae|6.5|1.7|6.0 t|Cretácico|ankylo|#4e5b44|Herbívoro acorazado con placas óseas, cuernos craneales y maza caudal.
+Edmontonia|Mesozoica|Nodosauridae|6.6|1.8|3.5 t|Cretácico|nodo|#5c6648|Acorazado sin maza caudal pero armado con espinas en los hombros.
+Parasaurolophus|Mesozoica|Hadrosauridae|9.5|3.5|2.5 t|Cretácico|para|#586648|Pico de pato con largo tubo craneal óseo curvado hacia atrás.
+Corythosaurus|Mesozoica|Hadrosauridae|9.0|3.2|3.8 t|Cretácico|corytho|#5c6b4e|Hadrosaurio con cresta ósea semicircular en forma de casco.
+Lambeosaurus|Mesozoica|Hadrosauridae|9.4|3.1|3.5 t|Cretácico|lambeo|#4d5d42|Hadrosaurio con cresta ósea hueca inclinada en forma de hacha.
+Edmontosaurus|Mesozoica|Hadrosauridae|12.0|3.5|4.0 t|Cretácico|edmonto|#636b52|Enorme hadrosaurio sin cresta ósea con baterías de dientes trituradores.
+Iguanodon|Mesozoica|Iguanodontidae|10.0|3.3|3.5 t|Cretácico|iguano|#5c6348|Herbívoro robusto con un espolón defensivo cónico en cada pulgar.
+Ouranosaurus|Mesozoica|Iguanodontidae|7.5|2.8|2.2 t|Cretácico|ourano|#4e5b44|Ornitópodo africano con una vela dorsal sostenida por espinas vertebrales.
+Pachycephalosaurus|Mesozoica|Pachycephalosauridae|4.5|2.0|450 kg|Cretácico|pachy|#6e564d|Herbívoro bípedo con cúpula craneal de hueso sólido de 25 cm.
+Quetzalcoatlus|Mesozoica|Pterosaurios|10.0|5.0|250 kg|Cretácico|quetzal|#646b73|Pterosaurio gigante con pico largo, cresta ósea y patas completas.
+Pteranodon|Mesozoica|Pterosaurios|4.0|1.8|35 kg|Cretácico|pteranodon|#5c6670|Pterosaurio marino sin dientes con larga cresta craneal trasera.
+Tapejara|Mesozoica|Pterosaurios|2.2|1.2|15 kg|Cretácico|tapejara|#7c4d3b|Pterosaurio brasileño famoso por su enorme cresta craneal en vela.
+`);
+addPack(`
+Allosaurus|Mesozoica|Allosauridae|8.5|3.0|2.3 t|Jurásico|allo|#6e473b|Depredador dominante del Jurásico con crestas óseas sobre los ojos.
+Ceratosaurus|Mesozoica|Ceratosauridae|6.5|2.2|980 kg|Jurásico|cerato|#754238|Terópodo Jurásico con cuerno nasal de queratina y crestas oculares.
+Dilophosaurus|Mesozoica|Dilophosauridae|7.0|2.4|400 kg|Jurásico|dilo|#4b6358|Terópodo Jurásico distinguido por sus dos crestas óseas paralelas.
+Megalosaurus|Mesozoica|Megalosauridae|9.0|3.0|1.1 t|Jurásico|allo|#7a4438|Primer dinosaurio nombrado científicamente en 1824.
+Torvosaurus|Mesozoica|Megalosauridae|10.0|3.2|3.5 t|Jurásico|rex|#5c4033|Uno de los mayores terópodos del Jurásico Superior.
+Compsognathus|Mesozoica|Compsognathidae|1.2|0.4|3 kg|Jurásico|raptor|#8c6244|Pequeño terópodo ágil del tamaño de un pavo que cazaba lagartos.
+Archaeopteryx|Mesozoica|Archaeopterygidae|0.5|0.25|1 kg|Jurásico|raptor|#64748b|Fósil de transición icónico con alas emplumadas, dientes y cola ósea.
+Brachiosaurus|Mesozoica|Brachiosauridae|22.0|12.0|56.0 t|Jurásico|brachio|#586352|Saurópodo gigante de patas delanteras largas y cuello erguido.
+Giraffatitan|Mesozoica|Brachiosauridae|22.5|12.5|40.0 t|Jurásico|brachio|#5c6648|Coloso africano de cuello vertical y cresta nasal abovedada.
+Diplodocus|Mesozoica|Diplodocidae|26.0|4.5|15.0 t|Jurásico|diplo|#525b66|Saurópodo muy largo con cola en forma de látigo de 80 vértebras.
+Apatosaurus|Mesozoica|Diplodocidae|22.0|4.6|22.0 t|Jurásico|diplo|#475569|Saurópodo masivo de cuello grueso y cola larga en látigo.
+Mamenchisaurus|Mesozoica|Mamenchisauridae|25.0|9.0|27.0 t|Jurásico|mamenchi|#5c6358|Saurópodo famoso por tener uno de los cuellos más largos conocidos.
+Camarasaurus|Mesozoica|Camarasauridae|18.0|6.0|20.0 t|Jurásico|brachio|#636b5e|Saurópodo robusto de cráneo corto y abovedado muy común en el Jurásico.
+Stegosaurus|Mesozoica|Stegosauridae|9.0|4.0|5.0 t|Jurásico|stego|#5c6648|Herbívoro con doble fila de placas dorsales óseas y púas caudales.
+Kentrosaurus|Mesozoica|Stegosauridae|4.5|1.8|1.1 t|Jurásico|kentro|#636b4e|Estegosáurido africano armado con largas púas óseas en el lomo.
+Dimorphodon|Mesozoica|Pterosaurios|1.4|0.6|2 kg|Jurásico|dimorpho|#5c584e|Pterosaurio temprano de cráneo grande y profundo similar a un frailecillo.
+Rhamphorhynchus|Mesozoica|Pterosaurios|1.2|0.5|1.5 kg|Jurásico|dimorpho|#646b73|Pterosaurio jurásico de cola larga terminada en un timón romboidal.
+Mosasaurus|Mesozoica|Mosasaurios|15.0|2.8|14.0 t|Cretácico|plesio|#334155|Lagarto marino gigante superdepredador de los océanos del Cretácico.
+Elasmosaurus|Mesozoica|Plesiosaurios|10.5|2.0|2.2 t|Cretácico|plesio|#3b5978|Reptil marino de cuello extremadamente largo con más de 70 vértebras.
+Liopleurodon|Mesozoica|Pliosaurios|7.0|1.8|2.5 t|Jurásico|plesio|#3d5266|Depredador marino jurásico de cuatro aletas y mandíbulas masivas.
+Kronosaurus|Mesozoica|Pliosaurios|10.5|2.5|11.0 t|Cretácico|plesio|#475569|Pliosaurio gigante de cuello corto y cráneo de casi 3 metros.
+Ichthyosaurus|Mesozoica|Ictiosaurios|3.3|1.0|400 kg|Jurásico|orca|#4b6378|Reptil marino hidrodinámico con forma similar a un delfín moderno.
+Shonisaurus|Mesozoica|Ictiosaurios|15.0|3.5|25.0 t|Triásico|whale|#3b5266|Ictiosaurio gigante del Triásico con cuerpo robusto y hocico largo.
+Archelon|Mesozoica|Tortugas Gigantes|4.5|1.2|2.2 t|Cretácico|plesio|#4d5d42|La tortuga marina más grande conocida, con caparazón coriáceo.
+Deinosuchus|Mesozoica|Cocodrilos Gigantes|10.6|1.5|5.0 t|Cretácico|croc|#4a553d|Cocodrilo gigante del Cretácico capaz de cazar grandes dinosaurios.
+Sarcosuchus|Mesozoica|Cocodrilos Gigantes|11.5|1.6|8.0 t|Cretácico|croc|#525b44|Conocido como 'supercocodrilo', habitante de los ríos de África.
+Herrerasaurus|Mesozoica|Herrerasauridae|4.5|1.5|350 kg|Triásico|allo|#7a4438|Uno de los primeros grandes depredadores dinosaurianos, hallado en San Juan.
+Eoraptor|Mesozoica|Eoraptoridae|1.0|0.4|10 kg|Triásico|raptor|#8c6244|Dinosaurio primitivo de Ischigualasto clave para estudiar el origen del grupo.
+Plateosaurus|Mesozoica|Plateosauridae|8.0|2.6|3.0 t|Triásico|plateo|#636b52|Prosaurópodo herbívoro primitivo capaz de caminar en dos o cuatro patas.
+Coelophysis|Mesozoica|Coelophysidae|3.0|1.0|20 kg|Triásico|raptor|#966b46|Cazador triásico liviano y muy veloz con cuello largo y huesos huecos.
+Postosuchus|Mesozoica|Rauisuquios|4.5|1.4|300 kg|Triásico|croc|#5c5344|Gran reptil depredador terrestre emparentado con los cocodrilos.
+Desmatosuchus|Mesozoica|Aetosaurios|4.5|1.3|300 kg|Triásico|ankylo|#6e564d|Reptil herbívoro acorazado del Triásico con grandes espinas en los hombros.
+Placerias|Mesozoica|Dicinodontos|3.5|1.4|1.0 t|Triásico|hippo|#78716c|Gran sinápsido herbívoro con pico córneo y dos colmillos cortos.
+`);
+addPack(`
+Anomalocaris|Paleozoica|Radiodontos|1.0|0.25|5 kg|Cámbrico|anomalo|#6e4b42|Primer superdepredador marino conocido, con apéndices frontales y ojos compuestos.
+Hallucigenia|Paleozoica|Lobópodos|0.05|0.02|1 g|Cámbrico|arthro|#6e564d|Organismo marino cámbrico con siete pares de espinas dorsales y tentáculos.
+Opabinia|Paleozoica|Dinocáridos|0.07|0.02|2 g|Cámbrico|anomalo|#5c6b73|Depredador cámbrico con cinco ojos pedunculados y trompa frontal prensil.
+Wiwaxia|Paleozoica|Moluscos Primitivos|0.05|0.03|3 g|Cámbrico|arthro|#4f5d4e|Criatura marina cubierta de escamas y largas espinas defensivas.
+Pikaia|Paleozoica|Cordados|0.04|0.01|1 g|Cámbrico|snake|#64748b|Uno de los primeros parientes conocidos de los vertebrados, con notocorda primitiva.
+Cameroceras|Paleozoica|Nautiloideos|6.0|0.6|300 kg|Ordovícico|plesio|#7c5844|Cefalópodo gigante con concha cónica recta de hasta 6 metros de largo.
+Isotelus|Paleozoica|Trilobites|0.7|0.15|3 kg|Ordovícico|arthro|#475569|El trilobites más grande conocido, habitante de los fondos marinos ordovícicos.
+Megalograptus|Paleozoica|Euriptéridos|1.2|0.25|15 kg|Ordovícico|anomalo|#5c4d3c|Escorpión marino primitivo con patas delanteras espinosas para atrapar presas.
+Sacabambaspis|Paleozoica|Peces sin Mandíbula|0.35|0.1|300 g|Ordovícico|dunkle|#526370|Pez acorazado primitivo descubierto en Bolivia con ojos frontales.
+Brontoscorpio|Paleozoica|Escorpiones Gigantes|0.9|0.25|8 kg|Silúrico|anomalo|#4a3b32|Escorpión gigante capaz de desplazarse tanto en el agua como en tierra firme.
+Pterygotus|Paleozoica|Euriptéridos|2.3|0.4|60 kg|Silúrico|anomalo|#3d4f48|Escorpión marino gigante armado con grandes pinzas dentadas.
+Mixopterus|Paleozoica|Euriptéridos|0.8|0.2|6 kg|Silúrico|anomalo|#5c4938|Euriptérido con largas patas espinosas frontales y aguijón caudal.
+Dunkleosteus|Paleozoica|Placodermos|6.0|1.6|1.0 t|Devónico|dunkle|#475569|Pez acorazado prehistórico con placas óseas cortantes en lugar de dientes.
+Titanichthys|Paleozoica|Placodermos|5.0|1.4|800 kg|Devónico|dunkle|#3b5266|Placodermo gigante filtrador de plancton, pariente del Dunkleosteus.
+Bothriolepis|Paleozoica|Placodermos|0.4|0.1|400 g|Devónico|dunkle|#4b5563|Placodermo de agua dulce con aletas pectorales articuladas como brazos.
+Cephalaspis|Paleozoica|Osteostráceos|0.3|0.08|250 g|Devónico|dunkle|#57534e|Pez acorazado de fondo con escudo cefálico en forma de herradura.
+Eusthenopteron|Paleozoica|Sarcopterigios|1.2|0.25|15 kg|Devónico|shark|#4b6378|Pez de aletas lobuladas con huesos precursores de las extremidades terrestres.
+Tiktaalik|Paleozoica|Tetrápodos Primitivos|2.7|0.4|120 kg|Devónico|croc|#5c6648|Fósil de transición clave entre peces y anfibios con cuello móvil y muñecas.
+Ichthyostega|Paleozoica|Tetrápodos Primitivos|1.5|0.35|40 kg|Devónico|croc|#4e5b44|Uno de los primeros vertebrados de cuatro patas en aventurarse fuera del agua.
+Acanthostega|Paleozoica|Tetrápodos Primitivos|0.6|0.15|5 kg|Devónico|lizard|#526658|Tetrápodo acuático temprano con ocho dedos en cada extremidad.
+Stethacanthus|Paleozoica|Tiburones Primitivos|1.0|0.35|12 kg|Devónico|shark|#525b66|Tiburón primitivo famoso por su aleta dorsal en forma de yunque.
+Arthropleura|Paleozoica|Artrópodos|2.5|0.3|50 kg|Carbonífero|arthro|#3d3a38|El invertebrado terrestre más grande conocido; un milpiés gigante de 2.5 metros.
+Meganeura|Paleozoica|Insectos Gigantes|0.7|0.2|200 g|Carbonífero|quetzal|#3b6e5c|Libélula gigante del Carbonífero con una envergadura alar de 70 cm.
+Pulmonoscorpius|Paleozoica|Escorpiones Gigantes|0.7|0.18|5 kg|Carbonífero|anomalo|#3d3a38|El escorpión estrictamente terrestre más grande conocido.
+Eogyrinus|Paleozoica|Embolómeros|4.6|0.5|300 kg|Carbonífero|croc|#3d4f48|Gran anfibio depredador parecido a un cocodrilo que cazaba en pantanos.
+Ophiacodon|Paleozoica|Sinápsidos|3.0|0.8|200 kg|Carbonífero|gorgon|#6b5344|Sinápsido depredador de cabeza larga y estrecha con dientes afilados.
+Dimetrodon|Paleozoica|Sinápsidos|3.5|1.7|250 kg|Pérmico|dimetro|#734d38|Sinápsido depredador anterior a los dinosaurios, famoso por su gran vela dorsal.
+Edaphosaurus|Paleozoica|Sinápsidos|3.2|1.5|300 kg|Pérmico|dimetro|#5c6348|Uno de los primeros grandes herbívoros terrestres, equipado con vela dorsal.
+Inostrancevia|Paleozoica|Gorgonópsidos|3.5|1.3|300 kg|Pérmico|gorgon|#574c46|Depredador pérmico con largos dientes de sable antes de la era de los dinosaurios.
+Lycaenops|Paleozoica|Gorgonópsidos|1.2|0.5|25 kg|Pérmico|gorgon|#5c4938|Cazador ágil de patas largas y largos colmillos de sable.
+Prionosuchus|Paleozoica|Temnospóndilos|9.0|0.9|1.5 t|Pérmico|croc|#475742|El anfibio más grande conocido; depredador acuático similar a un gavial gigante.
+Eryops|Paleozoica|Temnospóndilos|2.0|0.5|90 kg|Pérmico|croc|#5c6348|Anfibio terrestre robusto y pesado con cráneo ancho y macizo.
+Diplocaulus|Paleozoica|Lepospóndilos|1.0|0.2|10 kg|Pérmico|lizard|#4d636e|Anfibio famoso por su cabeza en forma de búmeran hidrodinámico.
+Cotylorhynchus|Paleozoica|Caseidos|6.0|1.6|2.0 t|Pérmico|hippo|#6b5d4d|Herbívoro gigantesco en forma de barril con una cabeza diminuta.
+Scutosaurus|Paleozoica|Pareiasaurios|3.0|1.2|1.0 t|Pérmico|ankylo|#57534e|Reptil herbívoro acorazado cubierto de placas óseas y protuberancias craneales.
+Estemmenosuchus|Paleozoica|Terápsidos|4.5|1.5|800 kg|Pérmico|hippo|#5c4d3c|Terápsido robusto con espectaculares protuberancias óseas en forma de cuernos.
+Moschops|Paleozoica|Dinocefalios|5.0|1.8|1.0 t|Pérmico|hippo|#755c48|Herbívoro pérmico de cráneo grueso de hasta 10 cm para embestidas frontales.
+Anteosaurus|Paleozoica|Dinocefalios|5.5|1.6|600 kg|Pérmico|gorgon|#633d32|Superdepredador terrestre del Pérmico Medio con cráneo pesado y caninos enormes.
+Lystrosaurus|Paleozoica|Dicinodontos|1.0|0.45|45 kg|Pérmico|hippo|#6b6358|Herbívoro con pico córneo y dos colmillos que sobrevivió a la extinción del Pérmico.
+Coelurosauravus|Paleozoica|Weigeltisáuridos|0.4|0.08|100 g|Pérmico|lizard|#4d7c0f|El primer reptil planeador conocido, con varillas óseas laterales formando alas.
+`);
+function shp(c,d,x,y,w,h,st){
+  c.beginPath();let i=0;
+  while(i<d.length){
+    const k=d[i++];
+    if(k=="M")c.moveTo(x+d[i++]*w,y-d[i++]*h);
+    else if(k=="L")c.lineTo(x+d[i++]*w,y-d[i++]*h);
+    else if(k=="Q")c.quadraticCurveTo(x+d[i++]*w,y-d[i++]*h,x+d[i++]*w,y-d[i++]*h);
+    else if(k=="C")c.bezierCurveTo(x+d[i++]*w,y-d[i++]*h,x+d[i++]*w,y-d[i++]*h,x+d[i++]*w,y-d[i++]*h);
+    else if(k=="Z")c.closePath();
+  }
+  st?c.stroke():c.fill();
+}
+const BONE="#e6dec8";
+const SIL={
+quetzal:{
+  bl:[["M",.38,.36,"L",.36,.16,"L",.39,0,"L",.43,0,"L",.41,.16,"L",.43,.36,"Z"],["M",.54,.44,"L",.58,.20,"L",.62,0,"L",.66,0,"L",.62,.20,"L",.59,.44,"Z"]],
+  body:["M",.18,.34,"Q",.26,.48,.40,.58,"Q",.50,.68,.58,.86,"L",.66,.86,"L",1,.74,"L",.66,.70,"Q",.54,.54,.52,.44,"L",.58,0,"L",.53,0,"L",.47,.38,"L",.38,.36,"L",.35,0,"L",.30,0,"L",.33,.36,"Q",.24,.32,.18,.34,"Z"],
+  bone:["M",.57,.86,"Q",.54,.98,.64,.95,"L",.67,.86,"Z","M",.72,.75,"L",1,.74,"L",.72,.71,"Z"],
+  eye:[.64,.82]
+},
+pteranodon:{
+  bl:[["M",.38,.36,"L",.36,.16,"L",.39,0,"L",.43,0,"L",.41,.16,"L",.43,.36,"Z"],["M",.54,.44,"L",.58,.20,"L",.62,0,"L",.66,0,"L",.62,.20,"L",.59,.44,"Z"]],
+  body:["M",.16,.34,"Q",.26,.48,.42,.58,"Q",.52,.68,.60,.82,"L",.68,.82,"L",1,.72,"L",.66,.68,"Q",.54,.52,.52,.44,"L",.58,0,"L",.53,0,"L",.47,.38,"L",.38,.36,"L",.35,0,"L",.30,0,"L",.33,.36,"Q",.24,.32,.16,.34,"Z"],
+  bone:["M",.60,.82,"L",.34,.96,"L",.64,.78,"Z","M",.74,.73,"L",1,.72,"L",.74,.69,"Z"],
+  eye:[.65,.78]
+},
+tapejara:{
+  bl:[["M",.38,.36,"L",.36,.16,"L",.39,0,"L",.43,0,"L",.41,.16,"L",.43,.36,"Z"],["M",.54,.44,"L",.58,.20,"L",.62,0,"L",.66,0,"L",.62,.20,"L",.59,.44,"Z"]],
+  body:["M",.16,.34,"Q",.26,.48,.42,.58,"Q",.52,.68,.60,.80,"L",.72,.80,"L",1,.68,"L",.68,.64,"Q",.54,.52,.52,.44,"L",.58,0,"L",.53,0,"L",.47,.38,"L",.38,.36,"L",.35,0,"L",.30,0,"L",.33,.36,"Q",.24,.32,.16,.34,"Z"],
+  bone:["M",.58,.80,"Q",.64,1,.84,.92,"L",.74,.76,"Z"],
+  eye:[.66,.75]
+},
+dimorpho:{
+  bl:[["M",.38,.38,"L",.36,.18,"L",.39,0,"L",.43,0,"L",.41,.18,"L",.43,.38,"Z"]],
+  body:["M",0,.42,"L",.26,.44,"Q",.38,.56,.52,.64,"Q",.62,.74,.70,.88,"Q",.88,.94,1,.78,"L",.74,.68,"Q",.60,.52,.56,.42,"L",.62,0,"L",.57,0,"L",.51,.38,"L",.40,.38,"L",.37,0,"L",.32,0,"L",.35,.38,"L",0,.42,"Z"],
+  bone:["M",.74,.84,"L",.98,.78,"L",.74,.72,"Z"],
+  eye:[.75,.82]
+},
+theri:{
+  bl:[["M",.44,.40,"Q",.40,.20,.44,0,"L",.51,0,"Q",.49,.20,.53,.40,"Z"]],
+  body:["M",0,.34,"Q",.24,.40,.42,.56,"C",.56,.70,.68,.84,.78,.98,"Q",.88,1,.92,.90,"L",.82,.86,"L",.76,.64,"L",.86,.52,"L",.82,.48,"L",.72,.54,"Q",.62,.38,.56,.28,"Q",.53,.14,.58,0,"L",.50,0,"Q",.46,.18,.42,.38,"Q",.22,.30,0,.34,"Z"],
+  bone:["M",.86,.52,"Q",.96,.42,1,.26,"L",.84,.50,"Z","M",.84,.50,"Q",.93,.38,.96,.24,"L",.82,.48,"Z","M",.82,.48,"Q",.89,.36,.92,.24,"L",.80,.46,"Z"],
+  eye:[.84,.93],
+  pat:"feather"
+},
+rex:{
+  bl:[["M",.46,.48,"Q",.42,.26,.46,0,"L",.53,0,"Q",.51,.26,.55,.48,"Z"]],
+  body:["M",0,.56,"Q",.25,.66,.46,.74,"C",.60,.78,.72,.78,.80,.82,"Q",.84,.98,.94,.96,"Q",1,.92,1,.82,"L",.87,.81,"L",.98,.74,"Q",.96,.67,.82,.68,"Q",.75,.58,.72,.52,"L",.76,.47,"L",.74,.46,"L",.69,.55,"Q",.62,.46,.58,.38,"Q",.55,.20,.60,0,"L",.52,0,"Q",.48,.22,.45,.46,"Q",.26,.52,0,.56,"Z"],
+  bone:["M",.88,.81,"L",.89,.77,"L",.90,.81,"Z","M",.92,.81,"L",.93,.77,"L",.94,.81,"Z","M",.96,.81,"L",.97,.77,"L",.98,.81,"Z","M",.76,.47,"L",.78,.44,"L",.75,.46,"Z"],
+  eye:[.88,.91],
+  pat:"stripe"
+},
+giga:{
+  bl:[["M",.45,.46,"Q",.41,.24,.45,0,"L",.52,0,"Q",.50,.24,.54,.46,"Z"]],
+  body:["M",0,.54,"Q",.26,.64,.48,.72,"C",.62,.76,.72,.76,.80,.80,"Q",.84,.95,.96,.92,"Q",1,.88,1,.80,"L",.85,.79,"L",.98,.73,"Q",.95,.66,.81,.67,"L",.72,.50,"L",.79,.40,"L",.76,.39,"L",.68,.53,"Q",.60,.44,.56,.36,"Q",.53,.18,.58,0,"L",.50,0,"Q",.46,.20,.44,.44,"Q",.25,.50,0,.54,"Z"],
+  bone:["M",.87,.79,"L",.88,.75,"L",.89,.79,"Z","M",.92,.79,"L",.93,.75,"L",.94,.79,"Z","M",.79,.40,"L",.82,.36,"L",.78,.39,"Z"],
+  eye:[.87,.88],
+  pat:"stripe"
+},
+carno:{
+  bl:[["M",.46,.46,"Q",.42,.24,.46,0,"L",.52,0,"Q",.50,.24,.54,.46,"Z"]],
+  body:["M",0,.56,"Q",.26,.68,.48,.74,"C",.64,.78,.76,.80,.84,.94,"Q",.94,.96,1,.82,"L",.88,.80,"L",.97,.73,"Q",.94,.67,.81,.68,"L",.72,.52,"L",.74,.48,"L",.71,.48,"L",.68,.54,"Q",.60,.45,.56,.38,"Q",.53,.20,.58,0,"L",.50,0,"Q",.46,.22,.44,.46,"Q",.25,.52,0,.56,"Z"],
+  bone:["M",.84,.94,"L",.85,1.05,"L",.90,.94,"Z"],
+  eye:[.88,.89],
+  pat:"spot"
+},
+cerato:{
+  bl:[["M",.46,.46,"Q",.42,.24,.46,0,"L",.52,0,"Q",.50,.24,.54,.46,"Z"]],
+  body:["M",0,.56,"Q",.26,.66,.46,.72,"C",.60,.76,.72,.78,.80,.84,"L",.84,.94,"L",.96,.88,"L",1,.82,"L",.87,.80,"L",.97,.74,"Q",.94,.68,.81,.69,"L",.73,.53,"L",.80,.41,"L",.76,.39,"L",.69,.53,"Q",.61,.45,.57,.38,"Q",.54,.20,.59,0,"L",.51,0,"Q",.47,.22,.44,.46,"Q",.25,.52,0,.56,"Z"],
+  bone:["M",.91,.90,"L",.95,.99,"L",.97,.88,"Z","M",.84,.94,"L",.85,.99,"L",.88,.93,"Z","M",.80,.41,"L",.83,.37,"L",.79,.39,"Z"],
+  eye:[.87,.88]
+},
+allo:{
+  bl:[["M",.46,.46,"Q",.42,.24,.46,0,"L",.52,0,"Q",.50,.24,.54,.46,"Z"]],
+  body:["M",0,.58,"Q",.26,.66,.46,.72,"C",.60,.76,.72,.78,.80,.84,"L",.85,.93,"Q",.96,.94,1,.84,"L",.87,.82,"L",.97,.75,"Q",.94,.69,.81,.70,"L",.73,.54,"L",.81,.42,"L",.77,.40,"L",.69,.54,"Q",.61,.46,.57,.38,"Q",.54,.20,.59,0,"L",.51,0,"Q",.47,.22,.44,.46,"Q",.25,.52,0,.58,"Z"],
+  bone:["M",.84,.93,"L",.86,.99,"L",.89,.93,"Z","M",.81,.42,"L",.84,.37,"L",.79,.40,"Z"],
+  eye:[.88,.89],
+  pat:"stripe"
+},
+dilo:{
+  bl:[["M",.46,.44,"Q",.42,.22,.46,0,"L",.52,0,"Q",.50,.22,.54,.44,"Z"]],
+  body:["M",0,.58,"Q",.26,.66,.46,.70,"C",.60,.74,.72,.78,.80,.84,"L",.96,.88,"L",1,.80,"L",.86,.78,"L",.96,.72,"Q",.92,.66,.80,.68,"L",.72,.50,"L",.80,.38,"L",.76,.36,"L",.68,.52,"Q",.60,.42,.56,.34,"Q",.53,.18,.58,0,"L",.50,0,"Q",.46,.20,.43,.42,"Q",.24,.50,0,.58,"Z"],
+  bone:["M",.84,.86,"Q",.88,1.02,.96,.98,"L",.96,.88,"Z","M",.80,.38,"L",.83,.33,"L",.78,.36,"Z"],
+  eye:[.88,.88]
+},
+spino:{
+  bl:[["M",.44,.42,"Q",.40,.20,.44,0,"L",.51,0,"Q",.49,.20,.53,.42,"Z"]],
+  body:["M",0,.44,"Q",.12,.56,.26,.54,"L",.32,.56,"C",.38,.98,.56,1,.68,.94,"L",.74,.62,"Q",.80,.74,.86,.74,"Q",.94,.72,1,.66,"L",1,.60,"L",.87,.60,"L",.98,.55,"Q",.94,.50,.82,.53,"L",.72,.42,"L",.78,.28,"L",.73,.27,"L",.66,.43,"Q",.58,.36,.54,.28,"Q",.52,.16,.57,0,"L",.49,0,"Q",.45,.18,.42,.38,"Q",.22,.40,0,.44,"Z"],
+  bone:["M",.78,.28,"L",.82,.22,"L",.76,.26,"Z"],
+  eye:[.87,.68],
+  pat:"sail"
+},
+raptor:{
+  bl:[["M",.44,.42,"Q",.40,.22,.44,0,"L",.50,0,"Q",.48,.22,.52,.42,"Z"]],
+  body:["M",0,.68,"Q",.12,.74,.24,.68,"Q",.38,.64,.54,.72,"C",.68,.78,.78,.86,.84,.98,"Q",.94,.98,1,.86,"L",.86,.84,"L",.96,.78,"Q",.92,.73,.80,.75,"L",.72,.56,"L",.82,.42,"L",.77,.40,"L",.68,.56,"Q",.58,.44,.54,.34,"Q",.51,.18,.53,.08,"L",.50,0,"L",.44,0,"Q",.43,.20,.41,.42,"Q",.24,.54,0,.68,"Z"],
+  bone:["M",.53,.10,"Q",.57,.16,.58,.06,"L",.52,.07,"Z","M",.82,.42,"L",.85,.37,"L",.80,.40,"Z"],
+  eye:[.89,.92],
+  pat:"feather"
+},
+acro:{bl:[["M",.46,.46,"Q",.42,.24,.46,0,"L",.53,0,"Q",.51,.24,.55,.46,"Z"]],body:["M",0,.56,"Q",.22,.68,.38,.80,"C",.52,.92,.68,.92,.78,.82,"Q",.84,.97,.95,.95,"Q",1,.90,1,.81,"L",.87,.80,"L",.98,.73,"Q",.95,.67,.81,.68,"L",.72,.52,"L",.78,.43,"L",.74,.42,"L",.69,.54,"Q",.61,.45,.57,.38,"Q",.54,.20,.59,0,"L",.51,0,"Q",.47,.22,.44,.46,"Q",.25,.52,0,.56,"Z"],eye:[.88,.90]},
+bary:{bl:[["M",.44,.44,"Q",.40,.22,.44,0,"L",.51,0,"Q",.49,.22,.53,.44,"Z"]],body:["M",0,.48,"Q",.24,.60,.48,.66,"C",.62,.70,.74,.68,.82,.78,"Q",.92,.76,1,.68,"L",1,.62,"L",.87,.62,"L",.98,.57,"Q",.94,.52,.82,.55,"L",.72,.44,"L",.82,.26,"L",.76,.24,"L",.66,.45,"Q",.58,.38,.54,.30,"Q",.52,.18,.57,0,"L",.49,0,"Q",.45,.20,.42,.40,"Q",.22,.44,0,.48,"Z"],bone:["M",.82,.26,"Q",.88,.16,.84,.12,"L",.78,.24,"Z"],eye:[.87,.71]},
+yuty:{bl:[["M",.46,.46,"Q",.42,.24,.46,0,"L",.53,0,"Q",.51,.24,.55,.46,"Z"]],body:["M",0,.56,"Q",.22,.68,.44,.76,"C",.60,.82,.72,.80,.80,.84,"Q",.85,.98,.95,.96,"Q",1,.90,1,.82,"L",.87,.81,"L",.98,.74,"Q",.95,.67,.81,.68,"L",.72,.52,"L",.79,.40,"L",.74,.39,"L",.68,.54,"Q",.60,.44,.56,.36,"Q",.53,.18,.58,0,"L",.50,0,"Q",.46,.20,.43,.44,"Q",.24,.50,0,.56,"Z"],eye:[.88,.91],pat:"feather"},
+galli:{bl:[["M",.44,.44,"Q",.40,.22,.44,0,"L",.49,0,"Q",.47,.22,.51,.44,"Z"]],body:["M",0,.62,"Q",.28,.64,.50,.70,"C",.66,.74,.78,.86,.86,.98,"Q",.94,1,1,.90,"L",.88,.88,"L",.98,.84,"Q",.94,.80,.84,.82,"L",.74,.54,"L",.82,.38,"L",.78,.36,"L",.70,.52,"Q",.60,.42,.54,.32,"Q",.50,.16,.54,0,"L",.48,0,"Q",.44,.20,.42,.42,"Q",.22,.52,0,.62,"Z"],eye:[.90,.94]},
+ovi:{bl:[["M",.44,.44,"Q",.40,.22,.44,0,"L",.50,0,"Q",.48,.22,.52,.44,"Z"]],body:["M",0,.66,"Q",.14,.76,.28,.66,"Q",.44,.64,.58,.72,"C",.70,.78,.80,.88,.86,.98,"Q",.92,1.02,.96,.94,"Q",1,.86,.94,.80,"L",.84,.80,"L",.74,.54,"L",.82,.38,"L",.76,.36,"L",.68,.54,"Q",.58,.42,.54,.32,"Q",.50,.16,.55,0,"L",.48,0,"Q",.44,.20,.42,.42,"Q",.22,.54,0,.66,"Z"],bone:["M",.88,.98,"Q",.92,1.04,.96,.94,"L",.92,.92,"Z"],eye:[.91,.91],pat:"feather"},
+deino:{bl:[["M",.44,.42,"Q",.40,.20,.44,0,"L",.51,0,"Q",.49,.20,.53,.42,"Z"]],body:["M",0,.42,"Q",.22,.54,.38,.74,"C",.50,.90,.64,.88,.76,.74,"Q",.86,.86,.98,.80,"L",1,.74,"L",.86,.72,"L",.76,.54,"L",.92,.32,"L",.88,.30,"L",.72,.50,"Q",.62,.38,.56,.28,"Q",.53,.14,.58,0,"L",.50,0,"Q",.46,.18,.42,.40,"Q",.22,.36,0,.42,"Z"],bone:["M",.92,.32,"L",.96,.24,"L",.89,.30,"Z"],eye:[.89,.80]},
+triceratops:{bl:[["M",.34,.42,"L",.32,0,"L",.38,0,"L",.40,.42,"Z"],["M",.64,.42,"L",.62,0,"L",.68,0,"L",.70,.42,"Z"]],body:["M",0,.42,"Q",.16,.62,.36,.82,"C",.48,.86,.58,.82,.64,.76,"Q",.68,.98,.74,1,"Q",.79,.94,.78,.76,"L",.84,.68,"L",.94,.56,"L",.98,.46,"Q",.94,.36,.78,.38,"L",.70,0,"L",.62,0,"L",.60,.36,"L",.42,.36,"L",.38,0,"L",.30,0,"L",.30,.40,"Q",.14,.38,0,.42,"Z"],bone:["M",.78,.76,"Q",.88,.84,.99,.92,"Q",.90,.78,.82,.68,"Z","M",.92,.58,"L",.96,.66,"L",.96,.54,"Z","M",.96,.48,"L",1,.46,"L",.96,.42,"Z"],eye:[.81,.63]},
+styraco:{bl:[["M",.34,.42,"L",.32,0,"L",.38,0,"L",.40,.42,"Z"],["M",.64,.42,"L",.62,0,"L",.68,0,"L",.70,.42,"Z"]],body:["M",0,.42,"Q",.16,.62,.36,.82,"C",.48,.86,.58,.82,.64,.76,"Q",.68,.90,.76,.88,"L",.82,.72,"L",.94,.54,"L",.98,.46,"Q",.94,.38,.78,.38,"L",.70,0,"L",.62,0,"L",.60,.36,"L",.42,.36,"L",.38,0,"L",.30,0,"L",.30,.40,"Q",.14,.38,0,.42,"Z"],bone:["M",.64,.84,"L",.61,1,"L",.68,.88,"Z","M",.70,.88,"L",.73,1,"L",.75,.86,"Z","M",.76,.86,"L",.84,.94,"L",.79,.78,"Z","M",.88,.62,"L",.91,.94,"L",.94,.56,"Z"],eye:[.82,.63]},
+proto:{bl:[["M",.34,.42,"L",.32,0,"L",.38,0,"L",.40,.42,"Z"],["M",.64,.42,"L",.62,0,"L",.68,0,"L",.70,.42,"Z"]],body:["M",0,.42,"Q",.18,.60,.38,.78,"C",.50,.82,.60,.78,.66,.74,"Q",.70,.98,.78,.98,"Q",.82,.88,.80,.72,"Q",.90,.70,.96,.62,"L",1,.48,"Q",.94,.38,.78,.38,"L",.70,0,"L",.62,0,"L",.60,.36,"L",.42,.36,"L",.38,0,"L",.30,0,"L",.30,.40,"Q",.14,.38,0,.42,"Z"],eye:[.84,.62]},
+stego:{bl:[["M",.36,.38,"L",.34,0,"L",.40,0,"L",.42,.38,"Z"],["M",.66,.34,"L",.64,0,"L",.70,0,"L",.72,.34,"Z"]],body:["M",0,.44,"Q",.18,.52,.36,.64,"C",.50,.72,.64,.68,.78,.54,"Q",.92,.48,1,.42,"Q",.96,.34,.84,.36,"L",.72,.34,"L",.68,0,"L",.61,0,"L",.60,.34,"L",.42,.36,"L",.38,0,"L",.30,0,"L",.30,.38,"Q",.16,.40,0,.44,"Z"],bone:["M",.02,.46,"L",0,.64,"L",.07,.48,"Z","M",.09,.48,"L",.13,.64,"L",.16,.50,"Z","M",.20,.54,"L",.24,.78,"L",.31,.62,"Z","M",.33,.63,"L",.38,.92,"L",.45,.68,"Z","M",.47,.69,"L",.52,1,"L",.59,.68,"Z","M",.61,.67,"L",.66,.92,"L",.72,.60,"Z","M",.74,.58,"L",.79,.74,"L",.83,.52,"Z"],eye:[.93,.42]},
+kentro:{bl:[["M",.36,.38,"L",.34,0,"L",.40,0,"L",.42,.38,"Z"],["M",.66,.34,"L",.64,0,"L",.70,0,"L",.72,.34,"Z"]],body:["M",0,.44,"Q",.18,.52,.36,.64,"C",.50,.72,.64,.68,.78,.54,"Q",.92,.48,1,.42,"Q",.96,.34,.84,.36,"L",.72,.34,"L",.68,0,"L",.61,0,"L",.60,.34,"L",.42,.36,"L",.38,0,"L",.30,0,"L",.30,.38,"Q",.16,.40,0,.44,"Z"],bone:["M",.02,.46,"L",0,.68,"L",.08,.48,"Z","M",.10,.49,"L",.14,.74,"L",.18,.52,"Z","M",.22,.55,"L",.26,.84,"L",.30,.60,"Z","M",.34,.63,"L",.38,.94,"L",.43,.68,"Z","M",.47,.69,"L",.52,.98,"L",.57,.68,"Z","M",.61,.66,"L",.66,.90,"L",.70,.60,"Z","M",.74,.56,"L",.82,.82,"L",.78,.52,"Z"],eye:[.93,.42]},
+ankylo:{bl:[["M",.30,.36,"L",.28,0,"L",.35,0,"L",.38,.36,"Z"],["M",.68,.36,"L",.66,0,"L",.73,0,"L",.76,.36,"Z"]],body:["M",0,.44,"Q",.04,.56,.11,.46,"Q",.18,.42,.24,.56,"C",.34,.88,.54,.96,.72,.80,"Q",.80,.66,.90,.64,"Q",1,.56,.99,.42,"Q",.94,.34,.82,.36,"L",.75,.42,"L",.71,0,"L",.63,0,"L",.61,.34,"L",.40,.34,"L",.36,0,"L",.28,0,"L",.30,.40,"Q",.16,.36,.08,.38,"Q",.02,.32,0,.44,"Z"],bone:["M",.86,.60,"L",.81,.68,"L",.89,.62,"Z","M",.85,.44,"L",.80,.38,"L",.88,.42,"Z","M",.02,.48,"Q",.06,.56,.10,.46,"Q",.06,.34,.02,.48,"Z"],eye:[.91,.52],pat:"armor"},
+nodo:{bl:[["M",.30,.36,"L",.28,0,"L",.35,0,"L",.38,.36,"Z"],["M",.68,.36,"L",.66,0,"L",.73,0,"L",.76,.36,"Z"]],body:["M",0,.42,"Q",.12,.48,.24,.56,"C",.36,.88,.56,.94,.74,.78,"Q",.84,.64,.94,.60,"Q",1,.50,.98,.38,"Q",.88,.34,.78,.38,"L",.72,0,"L",.64,0,"L",.62,.34,"L",.40,.34,"L",.36,0,"L",.28,0,"L",.30,.38,"Q",.14,.34,0,.42,"Z"],bone:["M",.72,.68,"L",.82,.86,"L",.76,.62,"Z","M",.64,.74,"L",.72,.94,"L",.68,.68,"Z"],eye:[.91,.50]},
+para:{bl:[["M",.44,.44,"Q",.40,.22,.44,0,"L",.50,0,"Q",.48,.22,.52,.44,"Z"]],body:["M",0,.48,"Q",.24,.60,.46,.72,"C",.60,.78,.70,.76,.78,.82,"L",.86,.86,"Q",.96,.82,1,.70,"L",.86,.68,"L",.76,.52,"L",.82,.34,"L",.78,.32,"L",.70,.48,"Q",.58,.42,.54,.32,"Q",.51,.16,.56,0,"L",.48,0,"Q",.45,.20,.42,.42,"Q",.22,.44,0,.48,"Z"],bone:["M",.78,.82,"Q",.84,.94,.64,1,"Q",.68,.94,.86,.86,"Z"],eye:[.89,.81]},
+corytho:{bl:[["M",.44,.44,"Q",.40,.22,.44,0,"L",.50,0,"Q",.48,.22,.52,.44,"Z"]],body:["M",0,.48,"Q",.24,.60,.46,.72,"C",.60,.78,.70,.76,.80,.82,"L",.96,.80,"L",1,.70,"L",.86,.68,"L",.76,.52,"L",.82,.34,"L",.78,.32,"L",.70,.48,"Q",.58,.42,.54,.32,"Q",.51,.16,.56,0,"L",.48,0,"Q",.45,.20,.42,.42,"Q",.22,.44,0,.48,"Z"],bone:["M",.80,.82,"Q",.84,1,.92,1,"Q",.98,.94,.96,.80,"Z"],eye:[.91,.80]},
+lambeo:{bl:[["M",.44,.44,"Q",.40,.22,.44,0,"L",.50,0,"Q",.48,.22,.52,.44,"Z"]],body:["M",0,.48,"Q",.24,.60,.46,.72,"C",.60,.78,.70,.76,.80,.82,"L",.94,.82,"L",1,.70,"L",.86,.68,"L",.76,.52,"L",.82,.34,"L",.78,.32,"L",.70,.48,"Q",.58,.42,.54,.32,"Q",.51,.16,.56,0,"L",.48,0,"Q",.45,.20,.42,.42,"Q",.22,.44,0,.48,"Z"],bone:["M",.80,.82,"L",.78,.94,"L",.92,1,"L",.96,.88,"L",.92,.82,"Z"],eye:[.90,.79]},
+edmonto:{bl:[["M",.44,.44,"Q",.40,.22,.44,0,"L",.50,0,"Q",.48,.22,.52,.44,"Z"]],body:["M",0,.48,"Q",.24,.60,.46,.72,"C",.60,.78,.72,.78,.82,.88,"Q",.92,.90,1,.74,"L",.86,.70,"L",.76,.52,"L",.82,.34,"L",.78,.32,"L",.70,.48,"Q",.58,.42,.54,.32,"Q",.51,.16,.56,0,"L",.48,0,"Q",.45,.20,.42,.42,"Q",.22,.44,0,.48,"Z"],eye:[.88,.84]},
+iguano:{bl:[["M",.44,.44,"Q",.40,.22,.44,0,"L",.50,0,"Q",.48,.22,.52,.44,"Z"]],body:["M",0,.46,"Q",.24,.58,.46,.70,"C",.60,.76,.72,.78,.84,.90,"Q",.94,.90,1,.76,"L",.86,.72,"L",.76,.52,"L",.82,.34,"L",.78,.32,"L",.70,.48,"Q",.58,.42,.54,.32,"Q",.51,.16,.56,0,"L",.48,0,"Q",.45,.20,.42,.42,"Q",.22,.42,0,.46,"Z"],bone:["M",.82,.34,"L",.87,.39,"L",.80,.31,"Z"],eye:[.89,.84]},
+ourano:{bl:[["M",.44,.44,"Q",.40,.22,.44,0,"L",.50,0,"Q",.48,.22,.52,.44,"Z"]],body:["M",0,.46,"Q",.16,.58,.30,.64,"C",.42,.98,.58,.98,.70,.76,"Q",.80,.84,.88,.90,"Q",.96,.88,1,.76,"L",.86,.72,"L",.76,.52,"L",.82,.34,"L",.78,.32,"L",.70,.48,"Q",.58,.42,.54,.32,"Q",.51,.16,.56,0,"L",.48,0,"Q",.45,.20,.42,.42,"Q",.22,.42,0,.46,"Z"],eye:[.90,.84],pat:"sail"},
+pachy:{bl:[["M",.46,.44,"Q",.42,.22,.46,0,"L",.52,0,"Q",.50,.22,.54,.44,"Z"]],body:["M",0,.54,"Q",.26,.64,.48,.74,"C",.62,.80,.74,.80,.82,.86,"L",.99,.80,"L",.86,.74,"L",.74,.54,"L",.79,.41,"L",.75,.39,"L",.68,.54,"Q",.58,.44,.54,.32,"Q",.51,.16,.56,0,"L",.48,0,"Q",.45,.20,.42,.42,"Q",.22,.48,0,.54,"Z"],bone:["M",.82,.86,"Q",.88,1,.96,.98,"Q",1,.90,.99,.80,"Z"],eye:[.91,.85]},
+brachio:{bl:[["M",.35,.28,"L",.33,0,"L",.39,0,"L",.41,.28,"Z"],["M",.56,.36,"L",.54,0,"L",.60,0,"L",.62,.36,"Z"]],body:["M",0,.22,"Q",.18,.32,.36,.42,"C",.50,.50,.62,.58,.72,.74,"Q",.82,.92,.90,.99,"Q",.96,1,1,.93,"L",.90,.88,"L",.85,.88,"Q",.76,.64,.68,.42,"L",.62,0,"L",.54,0,"L",.53,.32,"Q",.44,.28,.40,.28,"L",.38,0,"L",.31,0,"L",.32,.26,"Q",.16,.20,0,.22,"Z"],eye:[.91,.95]},
+titano:{bl:[["M",.42,.42,"L",.40,0,"L",.46,0,"L",.48,.42,"Z"],["M",.62,.46,"L",.60,0,"L",.66,0,"L",.68,.46,"Z"]],body:["M",0,.36,"Q",.22,.50,.42,.64,"C",.54,.72,.66,.70,.76,.82,"Q",.86,.94,.96,1,"Q",1,.96,.99,.90,"L",.88,.87,"Q",.78,.68,.72,.50,"L",.68,0,"L",.60,0,"L",.58,.42,"Q",.50,.40,.47,.40,"L",.45,0,"L",.38,0,"L",.38,.40,"Q",.18,.32,0,.36,"Z"],eye:[.92,.95]},
+salta:{bl:[["M",.42,.42,"L",.40,0,"L",.46,0,"L",.48,.42,"Z"],["M",.62,.46,"L",.60,0,"L",.66,0,"L",.68,.46,"Z"]],body:["M",0,.36,"Q",.22,.50,.42,.64,"C",.54,.72,.66,.70,.76,.82,"Q",.86,.94,.96,1,"Q",1,.96,.99,.90,"L",.88,.87,"Q",.78,.68,.72,.50,"L",.68,0,"L",.60,0,"L",.58,.42,"Q",.50,.40,.47,.40,"L",.45,0,"L",.38,0,"L",.38,.40,"Q",.18,.32,0,.36,"Z"],eye:[.92,.95],pat:"spot"},
+diplo:{bl:[["M",.44,.46,"L",.42,0,"L",.47,0,"L",.49,.46,"Z"],["M",.62,.44,"L",.60,0,"L",.65,0,"L",.67,.44,"Z"]],body:["M",0,.44,"Q",.20,.64,.42,.88,"C",.52,.96,.62,.90,.74,.78,"Q",.86,.86,.96,.94,"Q",1,.90,.98,.84,"L",.90,.82,"Q",.80,.68,.74,.58,"L",.66,0,"L",.59,0,"L",.58,.44,"Q",.50,.44,.47,.44,"L",.45,0,"L",.39,0,"L",.40,.46,"Q",.20,.44,0,.44,"Z"],eye:[.95,.90]},
+mamenchi:{bl:[["M",.32,.36,"L",.30,0,"L",.35,0,"L",.37,.36,"Z"],["M",.48,.38,"L",.46,0,"L",.51,0,"L",.53,.38,"Z"]],body:["M",0,.30,"Q",.16,.44,.32,.58,"C",.42,.66,.52,.64,.66,.78,"Q",.82,.92,.95,1,"Q",1,.96,.99,.90,"L",.91,.88,"Q",.78,.72,.60,.52,"L",.52,0,"L",.46,0,"L",.45,.36,"Q",.39,.36,.36,.36,"L",.34,0,"L",.28,0,"L",.29,.36,"Q",.14,.28,0,.30,"Z"],eye:[.95,.95]},
+amarga:{bl:[["M",.44,.44,"L",.42,0,"L",.47,0,"L",.49,.44,"Z"],["M",.62,.42,"L",.60,0,"L",.65,0,"L",.67,.42,"Z"]],body:["M",0,.40,"Q",.22,.58,.44,.76,"C",.54,.82,.60,.78,.65,.82,"Q",.80,.78,.98,.72,"Q",1,.66,.96,.62,"L",.88,.61,"Q",.80,.58,.74,.54,"L",.66,0,"L",.59,0,"L",.58,.42,"Q",.50,.42,.47,.42,"L",.45,0,"L",.39,0,"L",.40,.44,"Q",.20,.40,0,.40,"Z"],bone:["M",.63,.80,"L",.65,1,"L",.67,.80,"Z","M",.69,.79,"L",.71,.98,"L",.73,.79,"Z","M",.75,.78,"L",.77,.94,"L",.79,.77,"Z","M",.81,.76,"L",.83,.88,"L",.85,.75,"Z"],eye:[.94,.69]},
+plateo:{bl:[["M",.44,.42,"Q",.40,.20,.44,0,"L",.50,0,"Q",.48,.20,.52,.42,"Z"]],body:["M",0,.44,"Q",.24,.58,.48,.70,"C",.62,.76,.74,.84,.86,.96,"Q",.96,.98,1,.88,"L",.88,.84,"Q",.78,.68,.72,.54,"L",.80,.36,"L",.75,.34,"L",.68,.50,"Q",.58,.42,.54,.32,"Q",.51,.16,.56,0,"L",.48,0,"Q",.45,.18,.42,.40,"Q",.22,.40,0,.44,"Z"],eye:[.92,.92]},
+whale:{bl:[],body:["M",0,.62,"L",.04,.84,"L",.12,.62,"Q",.45,.82,.78,.84,"Q",.96,.66,1,.46,"Q",.88,.30,.55,.22,"Q",.25,.36,.08,.52,"L",.02,.36,"Z"],eye:[.88,.48]},
+sperm:{bl:[],body:["M",0,.62,"L",.04,.84,"L",.12,.62,"Q",.45,.80,.76,.86,"L",.98,.86,"Q",1,.64,.96,.52,"L",.76,.48,"Q",.55,.32,.25,.42,"L",.02,.38,"Z"],eye:[.82,.56]},
+orca:{bl:[],body:["M",0,.56,"L",.04,.78,"L",.12,.56,"Q",.36,.68,.46,.72,"L",.48,1,"L",.56,.72,"Q",.78,.74,.96,.54,"Q",1,.42,.88,.32,"Q",.55,.26,.25,.38,"L",.02,.32,"Z"],bone:["M",.86,.48,"Q",.92,.52,.94,.46,"Q",.90,.42,.86,.48,"Z"],eye:[.88,.50]},
+shark:{bl:[],body:["M",0,.55,"L",.06,.88,"L",.14,.58,"Q",.38,.66,.48,.68,"L",.52,1,"L",.60,.68,"Q",.82,.68,.98,.52,"L",1,.46,"L",.86,.42,"Q",.68,.30,.52,.28,"L",.46,.14,"L",.54,.28,"Q",.30,.34,.12,.46,"L",.02,.28,"Z"],eye:[.90,.52]},
+elephant:{bl:[["M",.24,.40,"L",.22,0,"L",.29,0,"L",.31,.40,"Z"],["M",.68,.40,"L",.66,0,"L",.73,0,"L",.75,.40,"Z"]],body:["M",0,.5,"Q",.04,.72,.20,.88,"Q",.46,.98,.74,.90,"Q",.90,.74,.92,.34,"Q",.98,.20,1,.34,"Q",.96,.50,.88,.52,"L",.80,.48,"L",.76,0,"L",.65,0,"L",.64,.38,"L",.32,.38,"L",.30,0,"L",.19,0,"L",.18,.46,"Q",.06,.34,0,.5,"Z"],bone:["M",.84,.48,"Q",.95,.46,.99,.38,"L",.85,.43,"Z"],eye:[.84,.68]},
+mammoth:{bl:[["M",.24,.40,"L",.22,0,"L",.29,0,"L",.31,.40,"Z"],["M",.68,.40,"L",.66,0,"L",.73,0,"L",.75,.40,"Z"]],body:["M",0,.46,"Q",.06,.74,.24,.86,"Q",.52,1,.74,.96,"Q",.88,.84,.88,.34,"Q",.94,.18,.98,.34,"Q",.94,.50,.86,.52,"L",.78,.48,"L",.74,0,"L",.63,0,"L",.62,.36,"L",.32,.36,"L",.30,0,"L",.19,0,"L",.18,.44,"Q",.06,.30,0,.46,"Z"],bone:["M",.82,.48,"Q",.96,.36,1,.62,"Q",.92,.44,.83,.42,"Z"],eye:[.82,.72]},
+giraffe:{bl:[["M",.22,.36,"L",.20,0,"L",.26,0,"L",.28,.36,"Z"],["M",.56,.36,"L",.54,0,"L",.60,0,"L",.62,.36,"Z"]],body:["M",.05,.35,"Q",.18,.46,.45,.48,"L",.76,.96,"Q",.86,1,.96,.94,"L",.88,.88,"L",.64,.40,"L",.62,0,"L",.56,0,"L",.55,.34,"L",.28,.34,"L",.25,0,"L",.19,0,"L",.20,.38,"Q",.06,.24,.05,.35,"Z"],eye:[.86,.95],pat:"spot"},
+rhino:{bl:[["M",.24,.38,"L",.22,0,"L",.29,0,"L",.31,.38,"Z"],["M",.66,.38,"L",.64,0,"L",.71,0,"L",.73,.38,"Z"]],body:["M",0,.46,"Q",.12,.76,.36,.84,"Q",.58,.86,.76,.76,"L",.92,.64,"L",.96,.52,"Q",.90,.40,.76,.42,"L",.72,0,"L",.63,0,"L",.61,.38,"L",.32,.38,"L",.29,0,"L",.20,0,"L",.21,.44,"Q",.08,.36,0,.46,"Z"],bone:["M",.90,.62,"Q",.96,.84,1,.86,"L",.95,.56,"Z","M",.84,.66,"L",.87,.76,"L",.89,.62,"Z"],eye:[.82,.58]},
+hippo:{bl:[["M",.24,.34,"L",.22,0,"L",.29,0,"L",.31,.34,"Z"],["M",.68,.34,"L",.66,0,"L",.73,0,"L",.75,.34,"Z"]],body:["M",0,.46,"Q",.18,.84,.48,.86,"Q",.72,.86,.84,.76,"Q",.98,.74,1,.54,"Q",.98,.38,.82,.40,"L",.74,0,"L",.64,0,"L",.62,.34,"L",.32,.34,"L",.29,0,"L",.19,0,"L",.20,.42,"Q",.06,.34,0,.46,"Z"],eye:[.84,.72]},
+indrico:{bl:[["M",.26,.44,"L",.24,0,"L",.31,0,"L",.33,.44,"Z"],["M",.62,.48,"L",.60,0,"L",.67,0,"L",.69,.48,"Z"]],body:["M",0,.42,"Q",.18,.62,.42,.72,"Q",.62,.76,.76,.92,"Q",.88,1,1,.90,"L",.88,.82,"L",.70,.48,"L",.66,0,"L",.58,0,"L",.56,.42,"L",.34,.42,"L",.31,0,"L",.23,0,"L",.24,.44,"Q",.08,.36,0,.42,"Z"],eye:[.91,.93]},
+bear:{bl:[["M",.24,.42,"L",.22,0,"L",.29,0,"L",.31,.42,"Z"],["M",.68,.42,"L",.66,0,"L",.73,0,"L",.75,.42,"Z"]],body:["M",.04,.46,"Q",.22,.82,.52,.84,"Q",.72,.82,.86,.74,"Q",.96,.72,1,.56,"Q",.94,.42,.80,.44,"L",.74,0,"L",.64,0,"L",.62,.40,"L",.32,.40,"L",.29,0,"L",.19,0,"L",.20,.44,"Q",.08,.36,.04,.46,"Z"],eye:[.88,.66]},
+cat:{bl:[["M",.26,.44,"L",.24,0,"L",.30,0,"L",.32,.44,"Z"],["M",.68,.44,"L",.66,0,"L",.72,0,"L",.74,.44,"Z"]],body:["M",0,.54,"Q",.12,.44,.22,.62,"Q",.46,.76,.74,.74,"Q",.88,.84,.98,.74,"Q",1,.56,.88,.54,"L",.76,.48,"L",.72,0,"L",.64,0,"L",.62,.42,"L",.34,.42,"L",.30,0,"L",.22,0,"L",.24,.46,"Q",.08,.36,0,.54,"Z"],eye:[.90,.72],pat:"stripe"},
+lion:{bl:[["M",.26,.44,"L",.24,0,"L",.30,0,"L",.32,.44,"Z"],["M",.68,.44,"L",.66,0,"L",.72,0,"L",.74,.44,"Z"]],body:["M",0,.54,"Q",.12,.44,.22,.62,"Q",.46,.76,.70,.84,"Q",.86,.88,.98,.74,"Q",1,.54,.84,.46,"L",.76,.46,"L",.72,0,"L",.64,0,"L",.62,.42,"L",.34,.42,"L",.30,0,"L",.22,0,"L",.24,.46,"Q",.08,.36,0,.54,"Z"],eye:[.90,.72]},
+smilo:{bl:[["M",.26,.44,"L",.24,0,"L",.30,0,"L",.32,.44,"Z"],["M",.68,.44,"L",.66,0,"L",.72,0,"L",.74,.44,"Z"]],body:["M",.08,.48,"Q",.18,.62,.28,.64,"Q",.50,.78,.76,.76,"Q",.90,.84,1,.70,"L",.92,.56,"L",.78,.50,"L",.74,0,"L",.66,0,"L",.64,.42,"L",.34,.42,"L",.30,0,"L",.22,0,"L",.24,.46,"Q",.12,.38,.08,.48,"Z"],bone:["M",.92,.60,"Q",.95,.42,.91,.34,"L",.89,.58,"Z"],eye:[.90,.72]},
+sloth:{bl:[["M",.38,.40,"L",.36,0,"L",.43,0,"L",.45,.40,"Z"]],body:["M",0,.22,"Q",.24,.48,.48,.78,"Q",.64,.98,.76,.96,"Q",.84,.88,.80,.74,"L",.92,.56,"L",.86,.52,"L",.74,.66,"Q",.62,.48,.56,.34,"L",.60,0,"L",.50,0,"L",.46,.32,"Q",.24,.24,0,.22,"Z"],bone:["M",.92,.56,"L",1,.46,"L",.88,.54,"Z"],eye:[.78,.90]},
+bird:{bl:[["M",.44,.42,"L",.42,0,"L",.46,0,"L",.48,.42,"Z"]],body:["M",.18,.52,"Q",.36,.72,.60,.68,"L",.78,.94,"Q",.86,1,.94,.92,"L",.84,.88,"L",.68,.54,"Q",.56,.40,.52,.36,"L",.54,0,"L",.48,0,"L",.46,.38,"Q",.30,.40,.18,.52,"Z"],bone:["M",.90,.94,"L",1,.90,"L",.88,.89,"Z"],eye:[.88,.94]},
+croc:{bl:[["M",.34,.36,"L",.32,0,"L",.38,0,"L",.40,.36,"Z"],["M",.68,.36,"L",.66,0,"L",.72,0,"L",.74,.36,"Z"]],body:["M",0,.44,"Q",.24,.64,.52,.66,"Q",.74,.66,.86,.74,"L",1,.56,"L",.84,.48,"L",.74,0,"L",.66,0,"L",.64,.38,"L",.38,.38,"L",.34,0,"L",.26,0,"L",.28,.40,"Q",.12,.38,0,.44,"Z"],eye:[.84,.68],pat:"armor"},
+lizard:{bl:[["M",.34,.38,"L",.32,0,"L",.38,0,"L",.40,.38,"Z"],["M",.68,.38,"L",.66,0,"L",.72,0,"L",.74,.38,"Z"]],body:["M",0,.36,"Q",.26,.56,.54,.64,"Q",.76,.68,.88,.82,"L",1,.64,"L",.84,.52,"L",.74,0,"L",.66,0,"L",.64,.40,"L",.38,.40,"L",.34,0,"L",.26,0,"L",.28,.38,"Q",.12,.34,0,.36,"Z"],eye:[.88,.72]},
+snake:{bl:[],body:["M",0,.36,"Q",.14,.84,.28,.44,"Q",.42,.08,.56,.54,"Q",.70,.92,.84,.58,"Q",.94,.76,1,.64,"Q",.92,.44,.82,.42,"Q",.68,.74,.54,.36,"Q",.40,-.04,.26,.34,"Q",.14,.68,0,.36,"Z"],eye:[.94,.66]},
+plesio:{bl:[],body:["M",0,.52,"L",.14,.62,"Q",.38,.76,.62,.72,"L",.76,.82,"L",1,.68,"L",.76,.56,"L",.64,.12,"L",.54,.16,"L",.56,.44,"L",.34,.44,"L",.26,.16,"L",.18,.20,"L",.24,.46,"L",0,.52,"Z"],eye:[.84,.74]},
+dimetro:{bl:[["M",.32,.36,"L",.30,0,"L",.36,0,"L",.38,.36,"Z"],["M",.68,.36,"L",.66,0,"L",.72,0,"L",.74,.36,"Z"]],body:["M",0,.34,"Q",.18,.44,.32,.46,"C",.38,.98,.64,.98,.72,.48,"Q",.86,.56,1,.42,"L",.84,.32,"L",.74,0,"L",.66,0,"L",.64,.32,"L",.38,.32,"L",.34,0,"L",.26,0,"L",.28,.34,"Q",.12,.30,0,.34,"Z"],eye:[.88,.48],pat:"sail"},
+gorgon:{bl:[["M",.32,.40,"L",.30,0,"L",.36,0,"L",.38,.40,"Z"],["M",.68,.40,"L",.66,0,"L",.72,0,"L",.74,.40,"Z"]],body:["M",.04,.44,"Q",.24,.64,.52,.68,"Q",.74,.70,.88,.84,"L",1,.66,"L",.84,.52,"L",.74,0,"L",.66,0,"L",.64,.40,"L",.38,.40,"L",.34,0,"L",.26,0,"L",.28,.40,"Q",.12,.36,.04,.44,"Z"],bone:["M",.94,.58,"L",.96,.42,"L",.91,.56,"Z"],eye:[.88,.76]},
+arthro:{bl:[],body:["M",0,.42,"Q",.24,.96,.50,.96,"Q",.76,.96,1,.42,"Q",.84,.18,.68,.42,"Q",.50,.18,.32,.42,"Q",.16,.18,0,.42,"Z"],eye:[.94,.52],pat:"armor"},
+dunkle:{bl:[],body:["M",0,.56,"L",.08,.86,"L",.18,.58,"Q",.46,.82,.76,.86,"Q",.94,.82,1,.62,"L",.86,.56,"L",.96,.46,"Q",.78,.32,.48,.34,"Q",.24,.40,.08,.48,"L",.02,.32,"Z"],bone:["M",.74,.84,"Q",.92,.82,.98,.62,"L",.86,.56,"L",.94,.46,"Q",.82,.36,.72,.40,"Z"],eye:[.86,.68]},
+anomalo:{bl:[],body:["M",0,.56,"L",.10,.78,"Q",.46,.84,.82,.74,"Q",.94,.66,.90,.52,"Q",1,.38,.94,.24,"L",.84,.44,"Q",.48,.36,.12,.42,"L",0,.56,"Z"],eye:[.86,.68],pat:"armor"}
+};
+let sel=["Tyrannosaurus","Elefante Africano"],letF="ALL",cotas=true,zm=1;
+const cv=document.getElementById("cv"),cx=cv.getContext("2d");
+function updFam(){const e=es.value,cur=fs.value;fs.innerHTML="";const o0=document.createElement("option");o0.value="ALL";o0.textContent="Todas";fs.appendChild(o0);[...new Set(DB.filter(d=>e=="ALL"||d.e==e).map(d=>d.f))].sort().forEach(f=>{const o=document.createElement("option");o.textContent=f;fs.appendChild(o)});if([...fs.options].some(o=>o.value==cur))fs.value=cur}
+const LTRS=["ALL",..."ABCDEFGHIJKLMNÑOPQRSTUVWXYZ".split("")];
+LTRS.forEach(l=>{const b=document.createElement("button");b.setAttribute("translate","no");if(l=="ALL")b.className="on";b.textContent=l=="ALL"?"Todos":l;b.onclick=()=>{letF=l;document.querySelectorAll("#az button").forEach(x=>x.classList.remove("on"));b.classList.add("on");pills()};az.appendChild(b)});
+function pills(){
+  const e=es.value,f=fs.value,q=qb.value.toLowerCase();plBox.innerHTML="";
+  DB.filter(d=>(e=="ALL"||d.e==e)&&(f=="ALL"||d.f==f)&&(letF=="ALL"||d.n[0]==letF)&&d.n.toLowerCase().includes(q)).forEach(d=>{
+    const b=document.createElement("button");b.setAttribute("translate","no");b.className="pill"+(sel.includes(d.n)?" sel":"");b.textContent=d.n;
+    b.onclick=()=>{sel.includes(d.n)?sel=sel.filter(x=>x!=d.n):sel.push(d.n);pills();draw()};plBox.appendChild(b);
+  });
+}
+function upd(){const t=rt.value;pb.style.display=(t=="human"||t=="building")?"block":"none";if(t=="human"){pl.textContent="Altura: 1.75 m";pv.min=1;pv.max=2.2;pv.step=0.05;pv.value=1.75}else if(t=="building"){pl.textContent="Pisos: 3 (9m)";pv.min=1;pv.max=15;pv.step=1;pv.value=3}draw()}
+function cota(x,gy,w,h,txt){cx.strokeStyle="#0f172a";cx.fillStyle="#0f172a";cx.lineWidth=1.2;const y=gy-h-14;cx.beginPath();cx.moveTo(x,y);cx.lineTo(x+w,y);cx.stroke();cx.beginPath();cx.moveTo(x,y);cx.lineTo(x+5,y-3);cx.lineTo(x+5,y+3);cx.fill();cx.beginPath();cx.moveTo(x+w,y);cx.lineTo(x+w-5,y-3);cx.lineTo(x+w-5,y+3);cx.fill();cx.font="bold 11px system-ui,sans-serif";cx.textAlign="center";cx.fillText(txt,x+w/2,y-4);cx.textAlign="left"}
+function drawRef(t,v,x,gy,s){
+  cx.fillStyle="#0284c7";
+  if(t=="human"){pl.textContent="Altura: "+v.toFixed(2)+" m";const h=v*s,w=0.52*s;cx.beginPath();cx.arc(x+w/2,gy-h*0.91,h*0.075,0,7);cx.fill();shp(cx,["M",.24,.82,"L",.76,.82,"L",.88,.48,"L",.76,.48,"L",.68,.74,"L",.66,.46,"L",.72,0,"L",.54,0,"L",.5,.4,"L",.46,0,"L",.28,0,"L",.34,.46,"L",.32,.74,"L",.24,.48,"L",.12,.48,"Z"],x,gy,w,h);return w}
+  if(t=="car"){const w=4.5*s,h=1.5*s;shp(cx,["M",.04,.22,"L",.06,.54,"L",.26,.58,"Q",.42,.98,.70,.96,"L",.88,.56,"Q",.98,.52,.98,.22,"Z"],x,gy,w,h);cx.fillStyle="#0f172a";[.24,.78].forEach(r=>{cx.beginPath();cx.arc(x+w*r,gy-h*.22,h*.22,0,7);cx.fill()});return w}
+  if(t=="bus"){const w=11*s,h=3.1*s;shp(cx,["M",.02,.18,"L",.02,.96,"L",.96,.96,"Q",.99,.60,.99,.18,"Z"],x,gy,w,h);cx.fillStyle="#bae6fd";for(let i=0;i<6;i++)cx.fillRect(x+w*(.08+i*.13),gy-h*.86,w*.10,h*.32);cx.fillStyle="#0f172a";[.22,.80].forEach(r=>{cx.beginPath();cx.arc(x+w*r,gy-h*.18,h*.18,0,7);cx.fill()});return w}
+  const h=v*3*s,w=5*s;pl.textContent="Pisos: "+v+" ("+(v*3)+"m)";cx.fillRect(x,gy-h,w,h);cx.fillStyle="#bae6fd";for(let i=0;i<v;i++)for(let c=0;c<3;c++)cx.fillRect(x+w*(.15+c*.28),gy-h+(i+.25)*3*s,w*.16,1.6*s);return w;
+}
+function drawPat(p,x,gy,w,h){
+  cx.save();cx.clip();
+  if(p=="stripe"){cx.fillStyle="rgba(0,0,0,.22)";for(let i=0;i<9;i++){cx.beginPath();cx.ellipse(x+w*(.15+i*.08),gy-h*.68,w*.016,h*.16,.2,0,7);cx.fill()}}
+  else if(p=="spot"){cx.fillStyle="rgba(0,0,0,.22)";for(let i=0;i<14;i++){cx.beginPath();cx.arc(x+w*(.18+(i*17)%65/100),gy-h*(.42+(i*23)%45/100),Math.max(1.5,w*.015),0,7);cx.fill()}}
+  else if(p=="sail"){cx.strokeStyle="rgba(255,255,255,.25)";cx.lineWidth=1.2;for(let i=0;i<8;i++){cx.beginPath();cx.moveTo(x+w*(.35+i*.042),gy-h*.52);cx.lineTo(x+w*(.37+i*.042),gy-h*.95);cx.stroke()}}
+  else if(p=="armor"){cx.strokeStyle="rgba(0,0,0,.28)";cx.lineWidth=1.5;for(let i=1;i<8;i++){cx.beginPath();cx.moveTo(x+w*(i*.11),gy-h*.95);cx.lineTo(x+w*(i*.11),gy-h*.25);cx.stroke()}}
+  else if(p=="feather"){cx.strokeStyle="rgba(255,255,255,.18)";cx.lineWidth=1;for(let i=0;i<12;i++){cx.beginPath();cx.moveTo(x+w*(.12+i*.06),gy-h*.66);cx.lineTo(x+w*(.08+i*.06),gy-h*.72);cx.stroke()}}
+  cx.restore();
+}
+function draw(){
+  const list=sel.map(n=>DB.find(d=>d.n==n)).filter(Boolean),t=rt.value,v=+pv.value;
+  const rh=t=="human"?v:t=="car"?1.5:t=="bus"?3.1:v*3,rw=t=="human"?1.2:t=="car"?4.5:t=="bus"?11:5;
+  const maxH=Math.max(rh,3.5,...list.map(d=>d.h))+1.8,totW=rw+list.reduce((a,d)=>a+d.l+1.6,0)+2;
+  const s=Math.max(16,Math.min(54,Math.floor(310/maxH)))*zm;cv.width=Math.max(360,totW*s);cv.height=maxH*s+36;const gy=cv.height-24;
+  cx.fillStyle="#f8fafc";cx.fillRect(0,0,cv.width,cv.height);
+  cx.strokeStyle="#f1f5f9";cx.lineWidth=1;
+  for(let x=0;x<cv.width;x+=s/2){cx.beginPath();cx.moveTo(x,0);cx.lineTo(x,gy);cx.stroke()}
+  for(let y=gy;y>0;y-=s/2){cx.beginPath();cx.moveTo(0,y);cx.lineTo(cv.width,y);cx.stroke()}
+  cx.strokeStyle="#cbd5e1";
+  for(let x=0;x<cv.width;x+=s){cx.beginPath();cx.moveTo(x,0);cx.lineTo(x,gy);cx.stroke()}
+  for(let y=gy,m=0;y>0;y-=s,m++){cx.beginPath();cx.moveTo(0,y);cx.lineTo(cv.width,y);cx.stroke();if(m){cx.fillStyle="#64748b";cx.font="11px sans-serif";cx.fillText(m+"m",4,y-2)}}
+  let x=s*0.8;x+=drawRef(t,v,x,gy,s)+s*1.5;
+  list.forEach(d=>{
+    const w=d.l*s,h=d.h*s,sl=SIL[d.t]||SIL.rex;
+    cx.fillStyle="rgba(15,23,42,.38)";sl.bl.forEach(b=>shp(cx,b,x,gy,w,h));
+    const g=cx.createLinearGradient(x,gy-h,x,gy);g.addColorStop(0,d.c);g.addColorStop(1,"#1e293b");
+    cx.fillStyle=g;shp(cx,sl.body,x,gy,w,h);
+    if(sl.pat)drawPat(sl.pat,x,gy,w,h);
+    if(sl.bone){cx.fillStyle=BONE;shp(cx,sl.bone,x,gy,w,h);cx.strokeStyle="rgba(0,0,0,.25)";cx.lineWidth=0.8;shp(cx,sl.bone,x,gy,w,h,true)}
+    if(sl.eye){cx.fillStyle="#fff";cx.beginPath();cx.arc(x+w*sl.eye[0],gy-h*sl.eye[1],Math.max(1.5,s*.03),0,7);cx.fill()}
+    if(cotas)cota(x,gy,w,h,d.n+": "+d.l+"m × "+d.h+"m");
+    x+=w+s*1.5;
+  });
+  sc.textContent="Escala: "+Math.round(s)+"px/m";
+  cards.innerHTML="";list.forEach(d=>{const c=document.createElement("div");c.className="card";c.style.borderLeftColor=d.c;const b=document.createElement("b");b.textContent=d.n+" ";c.appendChild(b);[d.e,d.f,d.p].forEach(t=>{const sp=document.createElement("span");sp.className="tag";sp.textContent=t;c.appendChild(sp)});const inf=document.createElement("div");inf.textContent="📏 Largo: "+d.l+"m · Alto: "+d.h+"m · Peso: "+d.w+" — "+d.d;c.appendChild(inf);cards.appendChild(c)});
+}
+function png(){const a=document.createElement("a");a.download="enciclopedia_escala.png";a.href=cv.toDataURL();a.click()}
+document.getElementById("bCotas").style.borderColor="#38bdf8";updFam();pills();draw();
+</script></body></html>
